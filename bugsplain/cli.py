@@ -1,6 +1,7 @@
 import argparse
 import json
 import re
+import shutil
 import sys
 from pathlib import Path
 
@@ -40,6 +41,7 @@ def main(argv=None):
         if name == "render":
             command.add_argument("--yes", action="store_true", help="don't stop to look at the stills first")
             command.add_argument("--no-voice", action="store_const", const=None, dest="voice", help="captions only")
+            command.add_argument("--to", metavar="FOLDER", help="save the video here, now and next time in this project")
     options = parser.parse_args(argv)
     fixes = getattr(options, "fixes", None)
     if options.command in ("run", "trace") and not fixes and (options.test is None or options.expect is None):
@@ -85,9 +87,27 @@ def present(options, out):
         if options.command == "render":
             print("Look at these stills first. Then run the same command again to make the video.")
         return 0
+    folder = videos_folder(options.to, out.parent)
     path, picture, sound = render.render(video, options.voice, options.speed)
-    print(f"{path}, picture {picture:.2f} s, " + (f"sound {sound:.2f} s" if sound else "no sound"))
+    if folder:
+        path = shutil.copy(path, folder / f"bugsplain-{out.name}.mp4")
+        shutil.copy(out / "out.srt", path.with_suffix(".srt"))
+    print(f"{path.resolve()}, picture {picture:.2f} s, " + (f"sound {sound:.2f} s" if sound else "no sound"))
     return 0
+
+
+def videos_folder(chosen, project):
+    """The folder the user picked for videos, now or earlier in this project. None if they never did."""
+    remembered = project / "videos-folder"
+    if not chosen and not remembered.is_file():
+        return None
+    folder = Path(chosen or remembered.read_text()).expanduser().resolve()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise BugsplainError(f"Can't save videos in {folder}: {error.strerror}. Pick another folder with --to.") from None
+    remembered.write_text(str(folder))
+    return folder
 
 
 def trace_fix(file, out):

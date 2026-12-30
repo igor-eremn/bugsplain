@@ -79,6 +79,21 @@ def test_no_voice_makes_a_silent_video(folder, monkeypatch, capsys):
     assert "\nFour five.\n" in (folder / "out.srt").read_text()
 
 
+def test_the_video_goes_to_a_chosen_folder_and_it_is_remembered(folder, tmp_path, capsys):
+    render_it = ["render", "reorder_list", "--yes", "--no-voice"]
+    (tmp_path / "taken").write_text("a file")
+    assert main([*render_it, "--to", "taken"]) == 2
+    assert "taken" in capsys.readouterr().err
+    assert main([*render_it, "--to", "my videos"]) == 0
+    video = tmp_path / "my videos" / "bugsplain-reorder_list.mp4"
+    assert str(video) in capsys.readouterr().out
+    assert video.read_bytes() == (folder / "out.mp4").read_bytes()
+    assert video.with_suffix(".srt").exists()
+    video.unlink()
+    main(render_it)
+    assert video.exists()
+
+
 def test_a_failed_render_keeps_the_last_video(folder, monkeypatch, capsys):
     (folder / "out.mp4").write_text("the last good video")
     real = render.ffmpeg

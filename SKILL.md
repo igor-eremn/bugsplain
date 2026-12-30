@@ -18,6 +18,7 @@ the 350 MB voice model.
 - `--short`: only the bug. Skip step 5, write at most 4 beats and no fix section.
 - `--no-voice`: captions and no narration. Pass it to `render`.
 - `--review-stills`: open every sheet yourself in step 7, and fix what is confusing before the user sees it.
+- `--to FOLDER`: where to save the video. It is remembered for this project.
 - `--yes`: don't wait for approval of the stills.
 
 ## Workflow
@@ -55,9 +56,11 @@ need. To save the user's tokens, don't open `trace.jsonl`, the stills, the video
 7. **Draw the stills**: `BUGSPLAIN stills <name>`. It checks that no text overlaps. Fix any WARNING. Give the user the
    sheets and wait for approval, unless they passed `--yes`. Without `--review-stills`, look at a sheet yourself only if
    the user reports a problem.
-8. **Make the video**: `BUGSPLAIN render <name>`, with `--yes` if the user passed it. It checks that picture and sound
-   match, and writes `out.mp4` and `out.srt`. Other options: `--voice am_michael`, `--speed 1.0`. Say that you didn't
-   watch it or listen to it.
+8. **Make the video**: `BUGSPLAIN render <name>`, with `--yes` if the user passed it. If you have no tool that shows
+   files in the chat, ask the user once which folder to save videos in, and add `--to FOLDER`. It checks that picture and
+   sound match, and prints where the video is. Other options: `--voice am_michael`, `--speed 1.0`.
+9. **Hand it over**: show the video in the chat if you can, and always give its full path. Say that you didn't watch it
+   or listen to it.
 
 To change a video, edit `story.yaml` and repeat from step 7. Only the changed beats are spoken and drawn again.
 
