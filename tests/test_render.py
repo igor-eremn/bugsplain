@@ -1,0 +1,84 @@
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from bugsplain import render, voice
+from bugsplain.cli import main
+from test_voice import Speaker
+
+FIXTURES = Path(__file__).parent / "fixtures"
+STORY = """
+title: Reorder a list
+beats:
+  - say: "One two three."
+    show: [{ at: 0, step: 3 }, { at: 0.5, step: 6 }]
+  - say: "Four five."
+    section: What goes wrong
+    show: [{ at: 0, step: 38, mark_wrong: [n1] }]
+"""
+
+
+@pytest.fixture
+def folder(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(voice, "speaker", lambda name, speed: Speaker())
+    main(["trace", str(FIXTURES / "reorder_list.cpp"), "--test", "[1,2,3,4,5]", "--expect", "[1,5,2,4,3]"])
+    folder = tmp_path / ".bugsplain" / "reorder_list"
+    (folder / "story.yaml").write_text(STORY)
+    return folder
+
+
+def probe(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(path)], capture_output=True, check=True)
+    return {s["codec_type"]: s for s in json.loads(out.stdout)["streams"]}
+
+
+def test_stills_come_before_the_render_unless_yes(folder, capsys):
+    assert main(["render", "reorder_list"]) == 0
+    assert "sheet-1.png" in capsys.readouterr().out
+    assert not (folder / "out.mp4").exists()
+    (folder / "story.yaml").write_text(STORY.replace("step: 6", "step: 7"))
+    main(["render", "reorder_list"])
+    assert not (folder / "out.mp4").exists()  # these stills are new again
+    main(["render", "reorder_list"])
+    assert (folder / "out.mp4").exists()
+
+
+def test_video_then_a_change_to_one_beat(folder, capsys):
+    assert main(["render", "reorder_list", "--yes"]) == 0
+    streams = probe(folder / "out.mp4")
+    picture, sound = streams["video"], streams["audio"]
+    assert (picture["width"], picture["height"], picture["r_frame_rate"]) == (1920, 1080, "30/1")
+    assert (picture["codec_name"], picture["pix_fmt"], sound["codec_name"]) == ("h264", "yuv420p", "aac")
+    end = json.loads((folder / "timing.json").read_text())["end"]
+    assert abs(float(picture["duration"]) - float(sound["duration"])) < 0.03
+    assert abs(float(picture["duration"]) - end) < 0.05
+
+    subtitles = (folder / "out.srt").read_text()
+    assert subtitles.startswith("1\n00:00:00,600 --> 00:00:01,") and "\nFour five.\n" in subtitles
+    assert [f.name for f in folder.glob("*tmp*")] == []
+
+    parts = {f.name: f.stat().st_mtime_ns for f in (folder / "parts").glob("*.mp4")}
+    assert len(parts) == 2
+    (folder / "story.yaml").write_text(STORY.replace("One two three.", "One two three four."))
+    main(["render", "reorder_list", "--yes"])
+    after = {f.name: f.stat().st_mtime_ns for f in (folder / "parts").glob("*.mp4")}
+    assert len(after) == 2 and len(parts.items() & after.items()) == 1  # the second beat moved but wasn't drawn again
+
+
+def test_a_failed_render_keeps_the_last_video(folder, monkeypatch, capsys):
+    (folder / "out.mp4").write_text("the last good video")
+    real = render.ffmpeg
+    monkeypatch.setattr(render, "ffmpeg", lambda *args: real("-i", "missing.wav", "none.mp4") if "loudnorm" in str(args) else real(*args))
+    assert main(["render", "reorder_list", "--yes"]) == 2
+    assert "ffmpeg" in capsys.readouterr().err
+    assert (folder / "out.mp4").read_text() == "the last good video"
+
+
+def test_missing_ffmpeg_points_at_doctor(folder, monkeypatch, capsys):
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    assert main(["render", "reorder_list", "--yes"]) == 2
+    assert "bugsplain doctor" in capsys.readouterr().err

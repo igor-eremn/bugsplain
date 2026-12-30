@@ -6,6 +6,7 @@ import re
 import shutil
 import signal
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 
 from .errors import BugsplainError
@@ -91,6 +92,7 @@ def clang(source, folder, *options):
         raise BugsplainError("clang++ is missing. Run `bugsplain doctor` to see how to install it.") from None
 
 
+@lru_cache(1)  # trace() needs the tree that run() has just made
 def syntax_tree(source, code, folder):
     """The clang syntax tree of the user's file, or the first compiler error in it."""
     harness(source, code, folder)

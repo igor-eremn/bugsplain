@@ -22,9 +22,17 @@ def main(argv=None):
         command.add_argument("--name", help="folder name inside .bugsplain, by default the file name")
         if name == "trace":
             command.add_argument("--fixes", metavar="NAME", help="trace FILE as the fix for NAME, with the same test")
-    command = commands.add_parser("stills", help="draw one picture per moment of story.yaml, to check before a video")
-    command.add_argument("name", help="folder name inside .bugsplain")
-    command.add_argument("--theme", default="midnight")
+    for name, text in (("stills", "draw one picture per moment of story.yaml, to check before a video"),
+                       ("voice", "speak story.yaml, one clip per beat"),
+                       ("render", "make the video, once its stills have been drawn")):
+        command = commands.add_parser(name, help=text)
+        command.add_argument("name", help="folder name inside .bugsplain")
+        command.add_argument("--theme", default="midnight")
+        if name != "stills":
+            command.add_argument("--voice", default="af_heart")
+            command.add_argument("--speed", type=float, default=0.97)
+        if name == "render":
+            command.add_argument("--yes", action="store_true", help="don't stop to look at the stills first")
     options = parser.parse_args(argv)
     fixes = getattr(options, "fixes", None)
     if options.command in ("run", "trace") and not fixes and (options.test is None or options.expect is None):
@@ -36,12 +44,8 @@ def main(argv=None):
         if not re.fullmatch(r"\w[\w.-]*", name):
             raise BugsplainError(f"--name can only have letters, numbers, dots, dashes and underscores, not {name!r}.")
         out = Path(".bugsplain") / name
-        if options.command == "stills":
-            from . import render  # not at the top: doctor has to run when skia can't load
-            sheets, problems = render.stills(out, options.theme)
-            for line in [*(f"WARNING {problem}" for problem in problems), *map(str, sheets)]:
-                print(line)
-            return 0
+        if options.command in ("stills", "voice", "render"):
+            return present(options, out)
         if fixes:
             return trace_fix(options.file, out)
         act = trace if options.command == "trace" else runner.run
@@ -54,6 +58,25 @@ def main(argv=None):
     except BugsplainError as error:
         print(f"bugsplain: {error}", file=sys.stderr)
         return 2
+    return 0
+
+
+def present(options, out):
+    from . import render, voice  # not at the top: doctor has to run when skia can't load
+
+    video = render.Video(out, options.theme)
+    if options.command == "voice":
+        timing = voice.make(video.told["beats"], out, options.voice, options.speed)
+        print(f"{len(timing['beats'])} beats, {timing['end']:.1f} s in {out / 'audio' / 'voice.wav'}")
+        return 0
+    if options.command == "stills" or not options.yes and render.stills_are_new(video):
+        sheets, problems = render.stills(video)
+        print(*(f"WARNING {problem}" for problem in problems), *sheets, sep="\n")
+        if options.command == "render":
+            print("Look at these stills first. Then run the same command again to make the video.")
+        return 0
+    path, picture, sound = render.render(video, options.voice, options.speed)
+    print(f"{path}, picture {picture:.2f} s, sound {sound:.2f} s")
     return 0
 
 

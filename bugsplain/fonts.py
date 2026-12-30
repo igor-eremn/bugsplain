@@ -30,5 +30,6 @@ def font(kind, size, weight=400):
     return made
 
 
+@lru_cache(None)
 def width(text, kind, size, weight=400):
     return font(kind, size, weight).measureText(text)

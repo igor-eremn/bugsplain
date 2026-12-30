@@ -6,6 +6,7 @@ import pytest
 from bugsplain.cli import main
 from bugsplain.render import load_runs, load_theme, scenes
 from bugsplain.scene import layout
+from bugsplain.trace.cpp.instrument import trace
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEST = ["--test", "[1,2,3,4,5]", "--expect", "[1,5,2,4,3]"]
@@ -17,24 +18,40 @@ def test_stills_for_the_bug_and_its_fix(tmp_path, monkeypatch, capsys):
     assert main(["trace", str(FIXTURES / "reorder_list_fixed.cpp"), "--fixes", "reorder_list"]) == 0
     (folder / "story.yaml").write_text((FIXTURES / "reorder_list.yaml").read_text())
     assert main(["stills", "reorder_list"]) == 0
-    assert sorted(f.name for f in (folder / "stills").iterdir()) == [
-        *(f"{i:02}.png" for i in range(1, 17)), "sheet-1.png", "sheet-2.png", "sheet-3.png"]
+    assert sorted(f.name for f in (folder / "stills").glob("*.png")) == [
+        *(f"{i:02}.png" for i in range(1, 18)), "sheet-1.png", "sheet-2.png", "sheet-3.png"]
     out = capsys.readouterr().out
     assert "sheet-3.png" in out and "WARNING" not in out
 
-    # No text overlaps at any step of either run, not only at the ones in the story.
     runs = load_runs(folder)
-    for name, run in runs.items():
-        every = {"title": "All", "beats": [{"say": "Every step.", "show": [
-            {"at": 0, "step": s["step"], "run": name, "highlight": [], "mark_wrong": []} for s in run["steps"]]}]}
-        for step, scene in zip(run["steps"], scenes(every, runs, load_theme("midnight"))):
-            assert layout.overlaps(scene) == [], f"{name} step {step['step']}"
+    # The fix is another run. Its links never moved from where the bug left them, so they are other elements.
+    def keys(name):
+        show = {"at": 0, "step": 1, "run": name, "highlight": [], "mark_wrong": []}
+        return set(scenes({"title": "x", "beats": [{"say": "x", "show": [show]}]}, runs, load_theme("midnight"))[0])
+    shared = keys("broken") & keys("fixed")
+    assert "node n1" in shared and not any("arrow" in key or "pointer" in key for key in shared)
 
     # Lines that the fix adds are green, and only in the fixed code.
     fixed = scenes({"title": "", "beats": [{"say": "x", "show": [
         {"at": 0, "step": 1, "run": "fixed", "highlight": [], "mark_wrong": []}]}]}, runs, load_theme("midnight"))[0]
     green = {e["t"].strip() for e in fixed.values() if e["k"] == "text" and e["c"] == load_theme("midnight")["good"]}
     assert "slow = slow->next;" in green and "prev = curr;" not in green
+
+
+@pytest.mark.parametrize("name", ["broken", "fixed"])
+def test_no_text_overlaps_at_any_step(name, tmp_path):
+    folder = tmp_path / "out"
+    trace(FIXTURES / "reorder_list.cpp", TEST[1], TEST[3], folder)
+    if name == "fixed":
+        trace(FIXTURES / "reorder_list_fixed.cpp", TEST[1], TEST[3], folder / "fixed", fix=True)
+    runs = load_runs(folder)
+    steps = runs[name]["steps"]
+    every = {"title": "All", "beats": [{"say": "Every step.", "show": [
+        {"at": 0, "step": s["step"], "run": name, "highlight": [], "mark_wrong": []} for s in steps]}]}
+    drawn = scenes(every, runs, load_theme("midnight"))
+    assert len(drawn) == len(steps) > 40
+    for step, scene in zip(steps, drawn):
+        assert layout.overlaps(scene) == [], f"step {step['step']}"
 
 
 def test_a_fix_that_fails_the_test_is_refused(tmp_path, monkeypatch, capsys):

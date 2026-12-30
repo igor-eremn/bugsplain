@@ -4,6 +4,7 @@ A scene is a dictionary of elements. Each has a kind `k`, a position `x`, `y` an
 """
 import math
 import textwrap
+from functools import lru_cache
 
 from .. import fonts
 from ..errors import BugsplainError
@@ -120,8 +121,14 @@ def loop_shape(e):
     return (e["x"], e["y"] - e["r"] * 1.65), e["r"] * 0.9
 
 
-def curve(e, count=60):
+def curve(e):
     """Points along an arrow or a loop."""
+    return points_along(tuple(e.items()))
+
+
+@lru_cache(1000)  # asked again for every text that might touch it
+def points_along(items, count=60):
+    e = dict(items)
     if e["k"] == "loop":
         (cx, cy), r = loop_shape(e)
         return [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in (math.tau * i / count for i in range(count))]

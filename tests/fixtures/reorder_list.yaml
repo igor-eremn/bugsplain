@@ -9,6 +9,7 @@ beats:
       - { at: 0.0, step: 6, highlight: [curr] }
       - { at: 0.5, step: 16, highlight: [curr] }
   - say: "But it never stops in the middle. By the end, every arrow is flipped."
+    section: What goes wrong
     show:
       - { at: 0.0, step: 28, highlight: [curr] }
   - say: "Look at head. It's still on node one, and node one is now the end."
@@ -23,6 +24,7 @@ beats:
       - { at: 0.0, step: 37 }
       - { at: 0.3, step: 38, mark_wrong: [n1, n5] }
   - say: "The fix is to find the middle first. Fast takes two steps while slow takes one."
+    section: The fix
     show:
       - { at: 0.0, step: 4, run: fixed, highlight: [slow, fast] }
       - { at: 0.6, step: 11, run: fixed, highlight: [slow, fast] }
@@ -33,7 +35,8 @@ beats:
   - say: "Now the merge has two separate lists. One, five, two, four."
     show:
       - { at: 0.0, step: 29, run: fixed, highlight: [up, down] }
-      - { at: 0.5, step: 43, run: fixed }
+      - { at: 0.45, step: 36, run: fixed }
+      - { at: 0.75, step: 43, run: fixed }
   - say: "Three is left over, so attach it at the end."
     show:
       - { at: 0.0, step: 46, run: fixed, highlight: [up, tail] }
