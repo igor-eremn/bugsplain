@@ -18,6 +18,19 @@ def test_trace_writes_into_a_folder_named_after_the_file(tmp_path, monkeypatch, 
     assert "expected 3" in out and "got 0" in out and ".bugsplain/trap_water/trace.jsonl" in out
 
 
+def test_trace_prints_the_steps_and_steps_shows_a_range(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    main(["trace", str(FIXTURES / "trap_water.cpp"), "--test", "[0,0,5,0,3]", "--expect", "3"])
+    assert "\n1 L2 h=[0,0,5,0,3]\n" in capsys.readouterr().out
+    assert main(["steps", "trap_water", "3-4"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 3 and lines[1].startswith("3 L")
+    assert main(["steps", "trap_water", "9999"]) == 2
+    assert "1 to " in capsys.readouterr().err
+    assert main(["steps", "trap_water", "--run", "fixed"]) == 2
+    assert "--fixes" in capsys.readouterr().err
+
+
 def test_passing_test_is_reported_and_not_traced(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     main(["trace", str(FIXTURES / "correct.cpp"), "--test", "[1,2,3]", "--expect", "[1,3,2]"])

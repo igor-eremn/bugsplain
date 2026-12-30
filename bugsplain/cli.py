@@ -6,7 +6,9 @@ from pathlib import Path
 
 from . import doctor, runner
 from .errors import BugsplainError
+from .trace import schema
 from .trace.cpp.instrument import trace
+from .trace.summary import summary
 
 
 def main(argv=None):
@@ -22,6 +24,10 @@ def main(argv=None):
         command.add_argument("--name", help="folder name inside .bugsplain, by default the file name")
         if name == "trace":
             command.add_argument("--fixes", metavar="NAME", help="trace FILE as the fix for NAME, with the same test")
+    command = commands.add_parser("steps", help="show the recorded steps, with only what changed")
+    command.add_argument("name", help="folder name inside .bugsplain")
+    command.add_argument("range", nargs="?", help="for example 31-60")
+    command.add_argument("--run", choices=("broken", "fixed"), default="broken")
     for name, text in (("stills", "draw one picture per moment of story.yaml, to check before a video"),
                        ("voice", "speak story.yaml, one clip per beat"),
                        ("render", "make the video, once its stills have been drawn")):
@@ -44,6 +50,9 @@ def main(argv=None):
         if not re.fullmatch(r"\w[\w.-]*", name):
             raise BugsplainError(f"--name can only have letters, numbers, dots, dashes and underscores, not {name!r}.")
         out = Path(".bugsplain") / name
+        if options.command == "steps":
+            print(chosen_steps(out if options.run == "broken" else out / "fixed", options))
+            return 0
         if options.command in ("stills", "voice", "render"):
             return present(options, out)
         if fixes:
@@ -91,11 +100,26 @@ def trace_fix(file, out):
     return 0
 
 
+def chosen_steps(folder, options):
+    if not (folder / "trace.jsonl").is_file():
+        hint = f" FILE --fixes {options.name}" if options.run == "fixed" else ""
+        raise BugsplainError(f"There is no trace in {folder}. Run `bugsplain trace{hint}` first.")
+    steps, _ = schema.read(folder / "trace.jsonl")
+    if not options.range:
+        return summary(steps)
+    match = re.fullmatch(r"(\d+)(?:-(\d+))?", options.range)
+    first, last = (int(match[1]), int(match[2] or match[1])) if match else (0, 0)
+    if not 1 <= first <= last <= len(steps):
+        raise BugsplainError(f"Give steps from 1 to {len(steps)}, for example 1-{min(20, len(steps))}.")
+    return summary(steps, first, last)
+
+
 def print_recorded(path):
-    end = json.loads(path.read_text().splitlines()[-1])
+    steps, end = schema.read(path)
     print(f"Recorded {end['steps']} steps in {path}" + (", then hit the cap" if end["truncated"] else ""))
     if end["untraced"]:
         print(f"Not recorded, the type isn't supported yet: {', '.join(end['untraced'])}")
+    print(summary(steps))
 
 
 def describe(result):

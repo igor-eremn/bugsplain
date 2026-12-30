@@ -14,26 +14,41 @@ Run `bash SKILL/setup.sh`, then `SKILL/.venv/bin/bugsplain doctor` if something 
 
 ## Workflow
 
-1. **Ask for what is missing.** You need the file, a failing input and the expected output. If the expected output isn't
-   given, ask. Never guess what the code was meant to do.
+`BUGSPLAIN` below is `SKILL/.venv/bin/bugsplain`. Run it from the user's project folder. The commands print all you
+need. To save the user's tokens, don't open `trace.jsonl`, the stills, the video or the files of this skill.
+
+1. **Ask for what is missing**: the file, a failing input and the expected output. Never guess what the code was meant
+   to do.
 2. **Read the code before running it.** If it touches files or the network, tell the user and wait for a yes.
-3. **Record it**, from the user's project folder:
-   `SKILL/.venv/bin/bugsplain trace solution.cpp --test "[1,2,3,4,5]" --expect "[1,5,2,4,3]"`
-   Several arguments are separated by commas. Use `--function` if the file has more than one.
-4. **Diagnose.** Read `.bugsplain/<name>/trace.jsonl`; the format is at the top of `SKILL/bugsplain/trace/schema.py`.
-   Find the first step where the state goes wrong and write `.bugsplain/<name>/diagnosis.md`: the step, the line, what
-   the state is and what it should be.
-5. **Prove the fix.** Write the smallest fix in a new file and record it with the same test:
-   `SKILL/.venv/bin/bugsplain trace fixed.cpp --fixes <name>`. It is refused if the test still fails.
-6. **Write `.bugsplain/<name>/story.yaml`**, like `SKILL/tests/fixtures/reorder_list.yaml`. Each beat is what is said and
-   which recorded steps are shown. `highlight` and `mark_wrong` take variable names or node ids from that step.
-   Use `run: fixed` for steps of the fix, and `section: The fix` on a beat to change the heading there.
-7. **Draw the stills**: `SKILL/.venv/bin/bugsplain stills <name>`. Look at every sheet, fix any warning, then show them
-   to the user and wait for approval, unless they passed `--yes`.
-8. **Make the video**: `SKILL/.venv/bin/bugsplain render <name>`. It writes `out.mp4` and `out.srt` in
-   `.bugsplain/<name>/`. If the stills changed since they were last drawn, it draws them and stops: show them again.
-   `--yes` skips that stop. Other options: `--voice am_michael`, `--speed 1.0`.
-9. **Check a few frames of the video** before saying it's done. Say that you can't listen to the voice.
+3. **Record it**: `BUGSPLAIN trace solution.cpp --test "[1,2,3], 5" --expect "[1,3,2]"`. Commas separate arguments. Use
+   `--function` if the file has several. It prints every step with only what changed. Each step is the state just before
+   its line runs. For the hidden middle of a long run: `BUGSPLAIN steps <name> 31-60`.
+4. **Diagnose**: find the first step where the state goes wrong. Write the step, the line, what the state is and what it
+   should be to `.bugsplain/<name>/diagnosis.md`, in a few lines.
+5. **Prove the fix**: write the smallest fix in a new file, then `BUGSPLAIN trace fixed.cpp --fixes <name>`. It uses the
+   same test, and is refused if that still fails.
+6. **Write `.bugsplain/<name>/story.yaml`**:
+
+   ```yaml
+   title: Undo history
+   beats:
+     - say: "But look where paste points. It skips bold, and goes straight to type."
+       section: What goes wrong   # optional, a new heading
+       show:                      # `at` is a fraction of the sentence, the first is 0
+         - { at: 0, step: 3, highlight: [added] }
+         - { at: 0.35, step: 4, highlight: [added], mark_wrong: [n1] }
+     - say: "The fix is one line. Point at history itself."
+       section: The fix
+       show:
+         - { at: 0, step: 3, run: fixed }
+   ```
+
+   `highlight` and `mark_wrong` take variable names or node ids of that step.
+7. **Draw the stills**: `BUGSPLAIN stills <name>`. It checks that no text overlaps. Fix any WARNING. Give the user the
+   sheets and wait for approval, unless they passed `--yes`. Look at a sheet yourself only if the user reports a problem.
+8. **Make the video**: `BUGSPLAIN render <name>`, with `--yes` if the user passed it. It checks that picture and sound
+   match, and writes `out.mp4` and `out.srt`. Other options: `--voice am_michael`, `--speed 1.0`. Say that you didn't
+   watch it or listen to it.
 
 To change a video, edit `story.yaml` and repeat from step 7. Only the changed beats are spoken and drawn again.
 
@@ -50,6 +65,6 @@ To change a video, edit `story.yaml` and repeat from step 7. Only the changed be
 - Every claim about a value, a link or a pointer comes from the trace. If the trace doesn't have it, don't say it.
 - Never change the user's file. Try a fix on a copy, and call it a fix only after it passes the failing test.
 - If the test passes, say so and stop. Don't invent a bug.
-- Doesn't compile: there is no trace. Explain the error and its line from `run.json`.
+- Doesn't compile: there is no trace and no video yet. Explain the error and its line.
 - Doesn't finish: that is the finding. Use the steps recorded before the timeout.
-- Crashes: the last step is the key moment. A step shows the state just before its line runs.
+- Crashes: the last step is the key moment.
