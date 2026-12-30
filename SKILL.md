@@ -1,11 +1,11 @@
 ---
 name: bugsplain
-description: Runs broken C++ code with a failing test, records every step of the real run, and shows exactly where it goes wrong in pictures drawn from that recording. Use when asked to show, trace or explain why a piece of code fails a test.
+description: Runs broken C++ code with a failing test, records every step of the real run, and makes a short narrated video that shows exactly where it goes wrong, drawn from that recording. Use when asked for a video or a visual explanation of why a piece of code fails a test.
 ---
 
 # bugsplain
 
-Video isn't built yet. For now this records a run, explains the bug from the recording and draws still pictures of it.
+Makes a short narrated video of a bug. Every diagram in it comes from a recorded run.
 `SKILL` below is the folder of this file.
 
 ## Setup, once per computer
@@ -27,9 +27,15 @@ Run `bash SKILL/setup.sh`, then `SKILL/.venv/bin/bugsplain doctor` if something 
    `SKILL/.venv/bin/bugsplain trace fixed.cpp --fixes <name>`. It is refused if the test still fails.
 6. **Write `.bugsplain/<name>/story.yaml`**, like `SKILL/tests/fixtures/reorder_list.yaml`. Each beat is what is said and
    which recorded steps are shown. `highlight` and `mark_wrong` take variable names or node ids from that step.
-   Use `run: fixed` for steps of the fix.
+   Use `run: fixed` for steps of the fix, and `section: The fix` on a beat to change the heading there.
 7. **Draw the stills**: `SKILL/.venv/bin/bugsplain stills <name>`. Look at every sheet, fix any warning, then show them
-   to the user and wait for approval.
+   to the user and wait for approval, unless they passed `--yes`.
+8. **Make the video**: `SKILL/.venv/bin/bugsplain render <name>`. It writes `out.mp4` and `out.srt` in
+   `.bugsplain/<name>/`. If the stills changed since they were last drawn, it draws them and stops: show them again.
+   `--yes` skips that stop. Other options: `--voice am_michael`, `--speed 1.0`.
+9. **Check a few frames of the video** before saying it's done. Say that you can't listen to the voice.
+
+To change a video, edit `story.yaml` and repeat from step 7. Only the changed beats are spoken and drawn again.
 
 ## Narration
 
