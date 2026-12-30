@@ -38,11 +38,6 @@ struct State {
     FILE* trace = nullptr;
 };
 
-inline State& state() {
-    static State* s = new State;
-    return *s;
-}
-
 // While true, allocations belong to the tracer and are not part of the user's memory.
 inline bool busy = false;
 struct Busy {
@@ -50,6 +45,11 @@ struct Busy {
     Busy() { busy = true; }
     ~Busy() { busy = before; }
 };
+
+inline State& state() {
+    static State* s = [] { Busy b; return new State; }(); // not busy: operator new would call state() again
+    return *s;
+}
 
 inline void remember(const void* p, size_t size) {
     Busy b;
