@@ -1,7 +1,6 @@
 import json
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -9,7 +8,6 @@ from bugsplain import render, voice
 from bugsplain.cli import main
 from test_voice import Speaker
 
-FIXTURES = Path(__file__).parent / "fixtures"
 STORY = """
 title: Reorder a list
 beats:
@@ -22,11 +20,9 @@ beats:
 
 
 @pytest.fixture
-def folder(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
+def folder(traced, monkeypatch):
     monkeypatch.setattr(voice, "speaker", lambda name, speed: Speaker())
-    main(["trace", str(FIXTURES / "reorder_list.cpp"), "--test", "[1,2,3,4,5]", "--expect", "[1,5,2,4,3]"])
-    folder = tmp_path / ".bugsplain" / "reorder_list"
+    folder = traced("reorder_list")
     (folder / "story.yaml").write_text(STORY)
     return folder
 

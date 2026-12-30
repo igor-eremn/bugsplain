@@ -6,7 +6,6 @@ import pytest
 from bugsplain.cli import main
 from bugsplain.render import load_runs, load_theme, scenes
 from bugsplain.scene import layout
-from bugsplain.trace.cpp.instrument import trace
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TEST = ["--test", "[1,2,3,4,5]", "--expect", "[1,5,2,4,3]"]
@@ -38,18 +37,13 @@ def test_stills_for_the_bug_and_its_fix(tmp_path, monkeypatch, capsys):
     assert "slow = slow->next;" in green and "prev = curr;" not in green
 
 
-@pytest.mark.parametrize("file, test, expect, name", [
-    ("reorder_list", TEST[1], TEST[3], "broken"),
-    ("reorder_list", TEST[1], TEST[3], "fixed"),
-    ("undo_history", '["bold","type","open"], "paste", 4', '["paste","bold","type","open"]', "broken"),
-    ("merge_sorted", "[1,3,5,7], [2,4]", "[1,2,3,4,5,7]", "broken"),
+@pytest.mark.parametrize("file, name", [
+    ("reorder_list", "broken"), ("reorder_list", "fixed"),
+    ("undo_history", "broken"), ("undo_history", "fixed"),
+    ("merge_sorted", "broken"),
 ])
-def test_no_text_overlaps_at_any_step(file, test, expect, name, tmp_path):
-    folder = tmp_path / "out"
-    trace(FIXTURES / f"{file}.cpp", test, expect, folder)
-    if name == "fixed":
-        trace(FIXTURES / f"{file}_fixed.cpp", test, expect, folder / "fixed", fix=True)
-    runs = load_runs(folder)
+def test_no_text_overlaps_at_any_step(file, name, traced):
+    runs = load_runs(traced(file))
     steps = runs[name]["steps"]
     every = {"title": "All", "beats": [{"say": "Every step.", "show": [
         {"at": 0, "step": s["step"], "run": name, "highlight": [], "mark_wrong": []} for s in steps]}]}
@@ -59,13 +53,11 @@ def test_no_text_overlaps_at_any_step(file, test, expect, name, tmp_path):
         assert layout.overlaps(scene) == [], f"step {step['step']}"
 
 
-def test_a_fix_that_fails_the_test_is_refused(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    source = str(FIXTURES / "reorder_list.cpp")
-    main(["trace", source, *TEST])
+def test_a_fix_that_fails_the_test_is_refused(traced, capsys):
+    source, folder = str(FIXTURES / "reorder_list.cpp"), traced("reorder_list")
     assert main(["trace", source, "--fixes", "reorder_list"]) == 2
     assert "doesn't pass" in capsys.readouterr().err
-    assert not (tmp_path / ".bugsplain" / "reorder_list" / "fixed" / "trace.jsonl").exists()
+    assert not (folder / "fixed" / "trace.jsonl").exists()
 
 
 def test_tracing_the_bug_again_drops_the_old_fix(tmp_path, monkeypatch):
@@ -76,10 +68,8 @@ def test_tracing_the_bug_again_drops_the_old_fix(tmp_path, monkeypatch):
     assert not old.exists()
 
 
-def test_arrays_are_refused_until_they_can_be_drawn(tmp_path, monkeypatch, capsys):
-    monkeypatch.chdir(tmp_path)
-    main(["trace", str(FIXTURES / "trap_water.cpp"), "--test", "[0,0,5,0,3]", "--expect", "3"])
-    (tmp_path / ".bugsplain" / "trap_water" / "story.yaml").write_text(
+def test_arrays_are_refused_until_they_can_be_drawn(traced, capsys):
+    (traced("trap_water") / "story.yaml").write_text(
         'title: Water\nbeats: [{ say: "Look.", show: [{ at: 0, step: 3 }] }]')
     assert main(["stills", "trap_water"]) == 2
     assert "array" in capsys.readouterr().err
