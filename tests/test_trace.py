@@ -162,7 +162,7 @@ def test_a_copy_that_behaves_differently_is_rejected(tmp_path, monkeypatch):
         return {**result, "actual": 99}
 
     monkeypatch.setattr(instrument, "execute", different)
-    with pytest.raises(BugsplainError, match="didn't fail the same way"):
+    with pytest.raises(BugsplainError, match="didn't behave the same way"):
         trace_fixture("trap_water", "[0,0,5,0,3]", "3", tmp_path)
     assert not (tmp_path / "out" / "trace.jsonl").exists()
 

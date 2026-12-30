@@ -1,0 +1,39 @@
+title: Reorder a list
+profile: self
+beats:
+  - say: "The plan is right. Reverse, then weave the two parts together."
+    show:
+      - { at: 0.0, step: 3 }
+  - say: "This loop flips the arrows, one node at a time."
+    show:
+      - { at: 0.0, step: 6, highlight: [curr] }
+      - { at: 0.5, step: 16, highlight: [curr] }
+  - say: "But it never stops in the middle. By the end, every arrow is flipped."
+    show:
+      - { at: 0.0, step: 28, highlight: [curr] }
+  - say: "Look at head. It's still on node one, and node one is now the end."
+    show:
+      - { at: 0.0, step: 29, highlight: [head], mark_wrong: [n1] }
+  - say: "So the merge starts with up on node one. One step forward, and up is already null."
+    show:
+      - { at: 0.0, step: 33, highlight: [up] }
+      - { at: 0.6, step: 36, highlight: [up] }
+  - say: "Then one gets linked to five. But five already leads back to one, so the list is now a circle."
+    show:
+      - { at: 0.0, step: 37 }
+      - { at: 0.3, step: 38, mark_wrong: [n1, n5] }
+  - say: "The fix is to find the middle first. Fast takes two steps while slow takes one."
+    show:
+      - { at: 0.0, step: 4, run: fixed, highlight: [slow, fast] }
+      - { at: 0.6, step: 11, run: fixed, highlight: [slow, fast] }
+  - say: "Cut the list after slow, and reverse only the second half."
+    show:
+      - { at: 0.0, step: 14, run: fixed, highlight: [slow] }
+      - { at: 0.5, step: 24, run: fixed }
+  - say: "Now the merge has two separate lists. One, five, two, four."
+    show:
+      - { at: 0.0, step: 29, run: fixed, highlight: [up, down] }
+      - { at: 0.5, step: 43, run: fixed }
+  - say: "Three is left over, so attach it at the end."
+    show:
+      - { at: 0.0, step: 46, run: fixed, highlight: [up, tail] }

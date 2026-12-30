@@ -16,7 +16,7 @@ import json
 
 from ..errors import BugsplainError
 
-ENDS = ("wrong", "crash", "timeout")
+ENDS = ("wrong", "crash", "timeout", "pass")  # pass: the trace of a fix
 
 
 def read(path):

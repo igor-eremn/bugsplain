@@ -43,6 +43,8 @@ def run(source, test, expect, out, function=None, timeout=TIMEOUT):
     else:
         chosen = choose_function(tree, function)
         result["function"] = chosen["name"]
+        result["functions"] = [{"name": node["name"], "lines": [line_of(code, node["range"][end]) for end in ("begin", "end")]}
+                               for _, node in functions(tree)]
         result |= execute(source, code, chosen, args, expected, out / "original", timeout)
     (out / "run.json").write_text(json.dumps(result, indent=2) + "\n")
     return result
@@ -113,6 +115,14 @@ def functions(tree):
         elif node["kind"] in ("FunctionDecl", "CXXMethodDecl") and not node.get("isImplicit"):
             if any(child["kind"] == "CompoundStmt" for child in node.get("inner", [])):
                 yield None, node
+
+
+def offset_of(location):
+    return location.get("expansionLoc", location)["offset"]
+
+
+def line_of(code, location):
+    return code.count(b"\n", 0, offset_of(location)) + 1
 
 
 def choose_function(tree, wanted):

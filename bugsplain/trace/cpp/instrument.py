@@ -1,10 +1,11 @@
 """Adds trace calls to a copy of the user's C++ and records a run of it."""
 import json
 import re
+import shutil
 from pathlib import Path
 
 from ...errors import BugsplainError
-from ...runner import TIMEOUT, choose_function, execute, functions, run, syntax_tree
+from ...runner import TIMEOUT, choose_function, execute, functions, offset_of, run, syntax_tree
 from .. import schema
 
 # The only text the tracer may add. strip() removes exactly this, so anything else shows up as a changed line.
@@ -14,12 +15,17 @@ ADDED = re.compile(rb"BUGSPLAIN_STEP\(\d+(?:, BUGSPLAIN_VAR\(\w+\))*\)[;,] | BUG
 TOKEN = re.compile(rb"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|.", re.S)
 
 
-def trace(source, test, expect, out, function=None, timeout=TIMEOUT):
-    """Run the test, then trace it into trace.jsonl if it fails. Returns the result of the run."""
+def trace(source, test, expect, out, function=None, timeout=TIMEOUT, fix=False):
+    """Run the test, then trace it into trace.jsonl if it fails. Returns the result of the run.
+    With `fix`, the code is the corrected version: it has to pass, and is traced because it does."""
     source, out = Path(source).resolve(), Path(out)
     result = run(source, test, expect, out, function, timeout)
-    if result["outcome"] in ("pass", "compile_error"):
-        return result
+    if fix and result["outcome"] != "pass":
+        raise BugsplainError(f"This version doesn't pass the test, so it can't be shown as the fix. Details in {out / 'run.json'}")
+    if not fix:
+        shutil.rmtree(out / "fixed", ignore_errors=True)  # a fix traced earlier may belong to another test
+        if result["outcome"] in ("pass", "compile_error"):
+            return result
     code = source.read_bytes()
     # shortcut: malloc'd nodes aren't in the registry, so they would wrongly show as invalid. Wrap malloc if C code matters.
     if re.search(rb"\b(malloc|calloc|realloc)\s*\(", code):
@@ -34,7 +40,7 @@ def trace(source, test, expect, out, function=None, timeout=TIMEOUT):
                     out / "traced", timeout, trace=partial)
     for key in ("outcome", "actual", "signal"):
         if result.get(key) != again.get(key):
-            raise BugsplainError(f"The traced copy didn't fail the same way as the original, so its trace can't be "
+            raise BugsplainError(f"The traced copy didn't behave the same way as the original, so its trace can't be "
                                  f"trusted. {key}: {result.get(key)} became {again.get(key)}.")
     partial.write_text(finish(partial, result["outcome"]))
     schema.read(partial)
@@ -79,10 +85,6 @@ def instrument(code, tree):
         out += [code[at:offset], text.encode()]
         at = offset
     return b"".join([*out, code[at:]])
-
-
-def offset_of(location):
-    return location.get("expansionLoc", location)["offset"]
 
 
 def start(node):

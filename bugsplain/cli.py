@@ -16,33 +16,63 @@ def main(argv=None):
     for name, text in (("run", "run the failing test"), ("trace", "run it and record every step")):
         command = commands.add_parser(name, help=text)
         command.add_argument("file", type=Path)
-        command.add_argument("--test", required=True, help='the arguments, for example "[1,2,3], 5"')
-        command.add_argument("--expect", required=True, help='the right result, for example "[1,3,2]"')
+        command.add_argument("--test", help='the arguments, for example "[1,2,3], 5"')
+        command.add_argument("--expect", help='the right result, for example "[1,3,2]"')
         command.add_argument("--function", help="which function to call, if the file has several")
         command.add_argument("--name", help="folder name inside .bugsplain, by default the file name")
+        if name == "trace":
+            command.add_argument("--fixes", metavar="NAME", help="trace FILE as the fix for NAME, with the same test")
+    command = commands.add_parser("stills", help="draw one picture per moment of story.yaml, to check before a video")
+    command.add_argument("name", help="folder name inside .bugsplain")
+    command.add_argument("--theme", default="midnight")
     options = parser.parse_args(argv)
+    fixes = getattr(options, "fixes", None)
+    if options.command in ("run", "trace") and not fixes and (options.test is None or options.expect is None):
+        parser.error("--test and --expect are both needed")
     if options.command == "doctor":
         return doctor.report()
     try:
-        name = options.name or options.file.stem
+        name = fixes or options.name or options.file.stem
         if not re.fullmatch(r"\w[\w.-]*", name):
             raise BugsplainError(f"--name can only have letters, numbers, dots, dashes and underscores, not {name!r}.")
         out = Path(".bugsplain") / name
+        if options.command == "stills":
+            from . import render  # not at the top: doctor has to run when skia can't load
+            sheets, problems = render.stills(out, options.theme)
+            for line in [*(f"WARNING {problem}" for problem in problems), *map(str, sheets)]:
+                print(line)
+            return 0
+        if fixes:
+            return trace_fix(options.file, out)
         act = trace if options.command == "trace" else runner.run
         result = act(options.file, options.test, options.expect, out, options.function)
         print(describe(result))
-        recorded = out / "trace.jsonl"
-        if recorded.exists():
-            end = json.loads(recorded.read_text().splitlines()[-1])
-            print(f"Recorded {end['steps']} steps in {recorded}" + (", then hit the cap" if end["truncated"] else ""))
-            if end["untraced"]:
-                print(f"Not recorded, the type isn't supported yet: {', '.join(end['untraced'])}")
+        if (out / "trace.jsonl").exists():
+            print_recorded(out / "trace.jsonl")
         else:
             print(f"Details in {out / 'run.json'}")
     except BugsplainError as error:
         print(f"bugsplain: {error}", file=sys.stderr)
         return 2
     return 0
+
+
+def trace_fix(file, out):
+    """Trace a corrected version with the very same test as the bug."""
+    if not (out / "trace.jsonl").is_file():
+        raise BugsplainError(f"There is no trace in {out} to fix. Run `bugsplain trace` on the broken code first.")
+    bug = json.loads((out / "run.json").read_text())
+    trace(file, json.dumps(bug["test"])[1:-1], json.dumps(bug["expected"]), out / "fixed", bug["function"], fix=True)
+    print("The fix passes the test.")
+    print_recorded(out / "fixed" / "trace.jsonl")
+    return 0
+
+
+def print_recorded(path):
+    end = json.loads(path.read_text().splitlines()[-1])
+    print(f"Recorded {end['steps']} steps in {path}" + (", then hit the cap" if end["truncated"] else ""))
+    if end["untraced"]:
+        print(f"Not recorded, the type isn't supported yet: {', '.join(end['untraced'])}")
 
 
 def describe(result):
