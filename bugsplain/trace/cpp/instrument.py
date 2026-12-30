@@ -36,31 +36,21 @@ def trace(source, test, expect, out, function=None, timeout=TIMEOUT):
         if result.get(key) != again.get(key):
             raise BugsplainError(f"The traced copy didn't fail the same way as the original, so its trace can't be "
                                  f"trusted. {key}: {result.get(key)} became {again.get(key)}.")
-    partial.write_text(finish(partial, traced, result["outcome"]))
+    partial.write_text(finish(partial, result["outcome"]))
     schema.read(partial)
     partial.rename(path)
     return result
 
 
-def finish(partial, traced, outcome):
-    """The recorded lines plus the final line."""
+def finish(partial, outcome):
+    """The recorded steps plus the final line."""
     text = partial.read_text(errors="replace")
     lines = text[:text.rfind("\n") + 1].splitlines()  # a killed program can leave half a line
-    truncated = bool(lines) and "truncated" in json.loads(lines[-1])
-    if truncated:
-        lines.pop()
-    shown = set()
-    for line in lines:
-        step = json.loads(line)
-        shown |= {*step["vars"], *step["arrays"]}
-    # Only names that a recorded step could have shown: a crash may come before the rest.
-    reached = {json.loads(line)["line"] for line in lines}
-    asked = set()
-    for call in re.findall(rb"BUGSPLAIN_STEP\((\d+)([^;]*?)\)[;,] ", traced):
-        if int(call[0]) in reached:
-            asked |= {name.decode() for name in re.findall(rb"BUGSPLAIN_VAR\((\w+)\)", call[1] + b")")}
-    end = {"end": outcome, "steps": len(lines), "truncated": truncated, "untraced": sorted(asked - shown)}
-    return "\n".join([*lines, json.dumps(end)]) + "\n"
+    records = [json.loads(line) for line in lines]
+    steps = [line for line, record in zip(lines, records) if "step" in record]
+    end = {"end": outcome, "steps": len(steps), "truncated": any("truncated" in r for r in records),
+           "untraced": sorted(r["untraced"] for r in records if "untraced" in r)}
+    return "\n".join([*steps, json.dumps(end)]) + "\n"
 
 
 def strip(traced):

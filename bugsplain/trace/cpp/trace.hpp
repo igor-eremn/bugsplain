@@ -36,6 +36,7 @@ struct State {
     int last_id = 0;
     int steps = 0;
     FILE* trace = nullptr;
+    std::set<std::string> untraced;
 };
 
 // While true, allocations belong to the tracer and are not part of the user's memory.
@@ -98,6 +99,9 @@ template <class T>
 struct is_plain_vector : std::false_type {};
 template <class T>
 struct is_plain_vector<std::vector<T>> : std::bool_constant<is_plain<T>> {};
+
+template <class T>
+constexpr bool is_array = is_plain_vector<T>::value || (std::is_array_v<T> && is_plain<std::remove_extent_t<T>>);
 
 inline void write_text(std::string& out, const std::string& text) {
     out += '"';
@@ -179,7 +183,7 @@ inline void write_key(std::string& out, const char* name) {
     ((out += '"') += name) += "\": ";
 }
 
-// Types that are neither handled here nor in write_array are left out, and the trace's last line lists them.
+// A type that can't be shown gets its own line with the variable's name, once.
 template <class T>
 void write_var(std::string& out, const Var<T>& v) {
     using P = std::remove_cv_t<std::remove_pointer_t<T>>;
@@ -192,12 +196,15 @@ void write_var(std::string& out, const Var<T>& v) {
         if constexpr (std::is_pointer_v<T>) write_ref<P>(ref, v.value);
         else write_ref<P>(ref, std::addressof(v.value));
         out += ref == "null" ? ref : "{\"ref\": " + ref + "}";
+    } else if constexpr (!is_array<T>) {
+        if (state().untraced.insert(v.name).second)
+            std::fprintf(state().trace, "{\"untraced\": \"%s\"}\n", v.name);
     }
 }
 
 template <class T>
 void write_array(std::string& out, const Var<T>& v) {
-    if constexpr (is_plain_vector<T>::value || (std::is_array_v<T> && is_plain<std::remove_extent_t<T>>)) {
+    if constexpr (is_array<T>) {
         write_key(out, v.name);
         write_list(out, v.value);
     }
