@@ -5,7 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import doctor, runner
+from . import doctor, estimate, runner
 from .errors import BugsplainError
 from .trace import schema
 from .trace.cpp.instrument import trace
@@ -29,6 +29,12 @@ def main(argv=None):
     command.add_argument("name", help="folder name inside .bugsplain")
     command.add_argument("range", nargs="?", help="for example 31-60")
     command.add_argument("--run", choices=("broken", "fixed"), default="broken")
+    command = commands.add_parser("estimate", help="how many tokens an AI needs to make the video, before it starts")
+    command.add_argument("name", help="folder name inside .bugsplain")
+    command.add_argument("--window", type=int, help="size of your AI's context window, in tokens")
+    command.add_argument("--used", type=int, default=0, help="tokens already in the chat. A new Claude Code chat starts at about 29000")
+    command.add_argument("--price", type=float, nargs=3, metavar=("READ", "WRITTEN", "REREAD"),
+                         help="dollars per million tokens: input, output and cached input")
     for name, text in (("stills", "draw one picture per moment of story.yaml, to check before a video"),
                        ("voice", "speak story.yaml, one clip per beat"),
                        ("render", "make the video, once its stills have been drawn")):
@@ -55,6 +61,9 @@ def main(argv=None):
         out = Path(".bugsplain") / name
         if options.command == "steps":
             print(chosen_steps(out if options.run == "broken" else out / "fixed", options))
+            return 0
+        if options.command == "estimate":
+            print(estimate.table(out, options.window, options.used, options.price))
             return 0
         if options.command in ("stills", "voice", "render"):
             return present(options, out)

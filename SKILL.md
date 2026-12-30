@@ -15,11 +15,14 @@ the 350 MB voice model.
 
 ## Options the user can pass
 
-- `--short`: only the bug. Skip step 5, write at most 4 beats and no fix section.
+- `--short`: only the bug. Never write or trace a fix, so there is no step 5. At most 4 beats, no fix section.
 - `--no-voice`: captions and no narration. Pass it to `render`.
 - `--review-stills`: open every sheet yourself in step 7, and fix what is confusing before the user sees it.
 - `--to FOLDER`: where to save the video. It is remembered for this project.
 - `--yes`: don't wait for approval of the stills.
+
+If the user asks what a video costs, run `BUGSPLAIN estimate <name>` after step 3, with `--window`, `--used` and `--price`
+if you know them. Show the table and let them pick the options. A new chat is often the biggest saving.
 
 ## Workflow
 
@@ -34,7 +37,7 @@ need. To save the user's tokens, don't open `trace.jsonl`, the stills, the video
    its line runs. For the hidden middle of a long run: `BUGSPLAIN steps <name> 31-60`.
 4. **Diagnose**: find the first step where the state goes wrong. Write the step, the line, what the state is and what it
    should be to `.bugsplain/<name>/diagnosis.md`, in a few lines.
-5. **Prove the fix**: write the smallest fix in a new file, then `BUGSPLAIN trace fixed.cpp --fixes <name>`. It uses the
+5. **Prove the fix**, not with `--short`: write the smallest fix in a new file, then `BUGSPLAIN trace fixed.cpp --fixes <name>`. It uses the
    same test, and is refused if that still fails.
 6. **Write `.bugsplain/<name>/story.yaml`**:
 
