@@ -31,7 +31,7 @@ def checks():
     yield ("ffmpeg", "video", runs("ffmpeg", "-version") and runs("ffprobe", "-version"),
            "brew install ffmpeg" if MAC else "sudo apt install ffmpeg")
     yield ("voice model", "narration", all((CACHE / f).is_file() for f in (MODEL, VOICES)),
-           "run setup.sh, it downloads about 350 MB")
+           "run setup.sh, it downloads about 350 MB. Not needed with --no-voice")
 
 
 def report():

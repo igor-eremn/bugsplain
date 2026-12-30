@@ -52,6 +52,15 @@ def test_changing_one_sentence_speaks_one_clip(tmp_path):
     assert len(speaker.said) == 7  # another voice speaks everything again
 
 
+def test_without_a_voice_there_is_time_to_read(tmp_path, monkeypatch):
+    monkeypatch.setattr(voice, "CACHE", tmp_path / "no model here")
+    timing = voice.make([{"say": "Short."}, {"say": "word " * 20}], tmp_path, None, 1)
+    short, long = (b["length"] for b in timing["beats"])
+    assert short >= 1 and 6 < long < 8
+    assert timing["end"] * voice.FPS == pytest.approx(round(timing["end"] * voice.FPS))
+    assert not list(tmp_path.rglob("*.wav"))
+
+
 def test_silence_is_an_error(tmp_path):
     with pytest.raises(BugsplainError, match="beat 1.*silent"):
         voice.make(BEATS, tmp_path, "af_heart", 1, lambda text: np.zeros(1000, "f4"))

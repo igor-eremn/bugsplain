@@ -1,5 +1,5 @@
 #!/bin/bash
-# Prepares bugsplain on this computer. Safe to run twice.
+# Prepares bugsplain on this computer. Safe to run twice. `setup.sh --no-voice` skips the voice model.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -20,7 +20,9 @@ download() { # name, size, sha256
     "$cache/$1.part" "$3" || { rm "$cache/$1.part"; echo "$1 arrived damaged. Run setup.sh again." >&2; exit 1; }
   mv "$cache/$1.part" "$cache/$1" # only a complete file gets the real name
 }
+if [ "${1:-}" != --no-voice ]; then
 download kokoro-v1.0.onnx "about 325 MB" 7d5df8ecf7d4b1878015a32686053fd0eebe2bc377234608764cc0ef3636a6c5
 download voices-v1.0.bin "about 28 MB" bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d
+fi
 
 .venv/bin/bugsplain doctor || true # missing parts are listed with their fix

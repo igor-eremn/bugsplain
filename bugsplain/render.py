@@ -147,7 +147,7 @@ def stills(video):
 
 
 def render(video, voice_name, speed):
-    """Speaks the story, draws every beat and joins it all into out.mp4 and out.srt."""
+    """Speaks the story, draws every beat and joins it all into out.mp4 and out.srt. No sound if `voice_name` is None."""
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise BugsplainError("ffmpeg is missing. Run `bugsplain doctor` to see how to install it.")
     folder, beats = video.folder, video.told["beats"]
@@ -167,11 +167,11 @@ def render(video, voice_name, speed):
     listing.write_text("".join(f"file '{path.name}'\n" for _, path in jobs))
     try:
         ffmpeg("-f", "concat", "-i", listing, "-c", "copy", silent)
-        ffmpeg("-i", silent, "-i", folder / "audio" / "voice.wav", "-map", "0:v", "-map", "1:a", "-c:v", "copy",
-               "-af", f"loudnorm=I=-16:TP=-1.5,atrim=end={timing['end']}", "-ar", "48000", "-c:a", "aac", "-b:a", "160k",
-               "-movflags", "+faststart", partial)
-        picture, sound = length(partial, "v"), length(partial, "a")
-        if abs(picture - sound) > 0.1:
+        audio = ["-i", folder / "audio" / "voice.wav", "-map", "0:v", "-map", "1:a",
+                 "-af", f"loudnorm=I=-16:TP=-1.5,atrim=end={timing['end']}", "-ar", "48000", "-c:a", "aac", "-b:a", "160k"]
+        ffmpeg("-i", silent, *(audio if voice_name else []), "-c:v", "copy", "-movflags", "+faststart", partial)
+        picture, sound = length(partial, "v"), length(partial, "a") if voice_name else None
+        if voice_name and abs(picture - sound) > 0.1:
             raise BugsplainError(f"The picture is {picture:.2f} s and the sound {sound:.2f} s, so the video was dropped.")
         (folder / "out.srt").write_text(subtitles(beats, timing))
         partial.rename(folder / "out.mp4")

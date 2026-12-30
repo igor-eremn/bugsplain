@@ -39,6 +39,7 @@ def main(argv=None):
             command.add_argument("--speed", type=float, default=0.97)
         if name == "render":
             command.add_argument("--yes", action="store_true", help="don't stop to look at the stills first")
+            command.add_argument("--no-voice", action="store_const", const=None, dest="voice", help="captions only")
     options = parser.parse_args(argv)
     fixes = getattr(options, "fixes", None)
     if options.command in ("run", "trace") and not fixes and (options.test is None or options.expect is None):
@@ -85,7 +86,7 @@ def present(options, out):
             print("Look at these stills first. Then run the same command again to make the video.")
         return 0
     path, picture, sound = render.render(video, options.voice, options.speed)
-    print(f"{path}, picture {picture:.2f} s, sound {sound:.2f} s")
+    print(f"{path}, picture {picture:.2f} s, " + (f"sound {sound:.2f} s" if sound else "no sound"))
     return 0
 
 

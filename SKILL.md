@@ -10,7 +10,15 @@ Makes a short narrated video of a bug. Every diagram in it comes from a recorded
 
 ## Setup, once per computer
 
-Run `bash SKILL/setup.sh`, then `SKILL/.venv/bin/bugsplain doctor` if something is missing.
+Run `bash SKILL/setup.sh`, then `SKILL/.venv/bin/bugsplain doctor` if something is missing. `setup.sh --no-voice` skips
+the 350 MB voice model.
+
+## Options the user can pass
+
+- `--short`: only the bug. Skip step 5, write at most 4 beats and no fix section.
+- `--no-voice`: captions and no narration. Pass it to `render`.
+- `--review-stills`: open every sheet yourself in step 7, and fix what is confusing before the user sees it.
+- `--yes`: don't wait for approval of the stills.
 
 ## Workflow
 
@@ -45,7 +53,8 @@ need. To save the user's tokens, don't open `trace.jsonl`, the stills, the video
 
    `highlight` and `mark_wrong` take variable names or node ids of that step.
 7. **Draw the stills**: `BUGSPLAIN stills <name>`. It checks that no text overlaps. Fix any WARNING. Give the user the
-   sheets and wait for approval, unless they passed `--yes`. Look at a sheet yourself only if the user reports a problem.
+   sheets and wait for approval, unless they passed `--yes`. Without `--review-stills`, look at a sheet yourself only if
+   the user reports a problem.
 8. **Make the video**: `BUGSPLAIN render <name>`, with `--yes` if the user passed it. It checks that picture and sound
    match, and writes `out.mp4` and `out.srt`. Other options: `--voice am_michael`, `--speed 1.0`. Say that you didn't
    watch it or listen to it.

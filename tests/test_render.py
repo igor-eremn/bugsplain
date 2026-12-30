@@ -65,6 +65,20 @@ def test_video_then_a_change_to_one_beat(folder, capsys):
     assert len(after) == 2 and len(parts.items() & after.items()) == 1  # the second beat moved but wasn't drawn again
 
 
+def test_no_voice_makes_a_silent_video(folder, monkeypatch, capsys):
+    def no_speaker(*args):
+        raise AssertionError("the voice was loaded")
+
+    monkeypatch.setattr(voice, "speaker", no_speaker)
+    assert main(["render", "reorder_list", "--yes", "--no-voice"]) == 0
+    assert "no sound" in capsys.readouterr().out
+    streams = probe(folder / "out.mp4")
+    assert list(streams) == ["video"]
+    end = json.loads((folder / "timing.json").read_text())["end"]
+    assert abs(float(streams["video"]["duration"]) - end) < 0.05
+    assert "\nFour five.\n" in (folder / "out.srt").read_text()
+
+
 def test_a_failed_render_keeps_the_last_video(folder, monkeypatch, capsys):
     (folder / "out.mp4").write_text("the last good video")
     real = render.ffmpeg

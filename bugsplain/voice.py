@@ -1,4 +1,5 @@
-"""Speaks the story with Kokoro. The length of the audio decides how long everything is on screen."""
+"""Speaks the story with Kokoro. The length of the audio decides how long everything is on screen.
+Without a voice, every sentence stays as long as it takes to read."""
 import hashlib
 import json
 import math
@@ -14,21 +15,27 @@ MODEL, VOICES = "kokoro-v1.0.onnx", "voices-v1.0.bin"
 RATE, FPS = 24000, 30
 FRAME = RATE // FPS  # samples in one video frame
 START, PAUSE, SECTION_PAUSE, HOLD = 0.6, 0.35, 0.55, 1.6
+READING = 2.8  # words per second, about as fast as the voice
 
 
 def make(beats, folder, voice, speed, speak=None):
-    """One clip per beat in audio/, joined into audio/voice.wav. Writes timing.json and returns it."""
+    """One clip per beat in audio/, joined into audio/voice.wav. Writes timing.json and returns it.
+    If `voice` is None there is only the timing."""
     audio = folder / "audio"
-    audio.mkdir(parents=True, exist_ok=True)
+    if voice:
+        audio.mkdir(parents=True, exist_ok=True)
     sound, times = [np.zeros(round(START * RATE), "<i2")], []
     at = len(sound[0])
     for i, beat in enumerate(beats):
-        key = hashlib.sha256(json.dumps([beat["say"], voice, speed]).encode()).hexdigest()[:16]
-        path = audio / f"{key}.wav"
-        if not path.exists():
-            speak = speak or speaker(voice, speed)
-            save(path, trim(speak(beat["say"]), i + 1))
-        clip = load(path)
+        if voice:
+            key = hashlib.sha256(json.dumps([beat["say"], voice, speed]).encode()).hexdigest()[:16]
+            path = audio / f"{key}.wav"
+            if not path.exists():
+                speak = speak or speaker(voice, speed)
+                save(path, trim(speak(beat["say"]), i + 1))
+            clip = load(path)
+        else:
+            clip = np.zeros(round(max(1, len(beat["say"].split()) / READING) * RATE), "<i2")
         after = beats[i + 1] if i + 1 < len(beats) else None
         pause = HOLD if after is None else SECTION_PAUSE if after.get("section") else PAUSE
         # Every beat starts on a whole frame, so a beat looks the same wherever it moves to.
@@ -36,7 +43,8 @@ def make(beats, folder, voice, speed, speak=None):
         times.append({"start": at / RATE, "length": len(clip) / RATE})
         sound += [clip, np.zeros(length - len(clip), "<i2")]
         at += length
-    save(audio / "voice.wav", np.concatenate(sound))
+    if voice:
+        save(audio / "voice.wav", np.concatenate(sound))
     timing = {"beats": times, "end": at / RATE}
     (folder / "timing.json").write_text(json.dumps(timing, indent=2) + "\n")
     return timing
