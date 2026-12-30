@@ -1,0 +1,9 @@
+background: "#141720"
+panel: "#1D222E"
+text: "#F2F4F8"
+code: "#C9D0DE"
+group_a: "#7FB2FF" # pointers
+group_b: "#FFB866" # links the code has changed
+good: "#7EDDA0"    # lines added by the fix
+bad: "#FF7A7A"     # what is wrong
+current: "#FFE08A" # the current line, and what to look at

@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from bugsplain import doctor
+from bugsplain import doctor, fonts
 from bugsplain.cli import main
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -49,7 +49,7 @@ def test_name_cannot_leave_the_output_folder(name, tmp_path, monkeypatch, capsys
 def test_doctor_says_how_to_fix_what_is_missing(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("PATH", str(tmp_path))
     monkeypatch.setattr(doctor, "CACHE", tmp_path)
-    monkeypatch.setattr(doctor, "FONT_FOLDERS", [tmp_path])
+    monkeypatch.setattr(fonts, "installed", lambda: set())
     assert main(["doctor"]) == 1
     out = capsys.readouterr().out
     for name in ("clang++", "ffmpeg", "text font", "code font", "voice model"):
@@ -58,9 +58,6 @@ def test_doctor_says_how_to_fix_what_is_missing(tmp_path, monkeypatch, capsys):
     assert out.count("fix:") == 5
 
 
-def test_doctor_finds_fonts_in_order(tmp_path, monkeypatch):
-    monkeypatch.setattr(doctor, "FONT_FOLDERS", [tmp_path])
-    for file in ("Menlo.ttc", "Arial.ttf", "InterTight-Regular.ttf", "JetBrainsMonoNerdFont-Regular.ttf"):
-        (tmp_path / file).touch()
-    assert doctor.find_font(doctor.TEXT_FONTS) == "Arial"
-    assert doctor.find_font(doctor.CODE_FONTS) == "Menlo"
+def test_fonts_are_picked_in_order(monkeypatch):
+    monkeypatch.setattr(fonts, "installed", lambda: {"Menlo", "Arial", "Inter Tight", "DejaVu Sans Mono"})
+    assert (fonts.find("sans"), fonts.find("mono")) == ("Arial", "Menlo")
