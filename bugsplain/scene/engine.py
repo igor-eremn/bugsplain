@@ -21,7 +21,7 @@ def between(before, after, u):
         if old and old["k"] == e["k"] and old.get("t") == e.get("t"):
             out.append({**mix(old, e, u), "alpha": 1})
         else:  # new text waits until the text that was there is gone
-            waits = old or key.startswith(("code", "added", "caption", "fixed"))
+            waits = old or key.startswith(("code", "added", "caption", "fixed", "slide"))
             out.append({**e, "alpha": max(0, 2 * speed - 1) if waits else u})
     for key, e in before.items():
         new = after.get(key)

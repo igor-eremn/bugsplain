@@ -14,7 +14,7 @@ import yaml
 
 from . import fonts, story, voice
 from .errors import BugsplainError, check_known
-from .scene import engine, layout, linked_list
+from .scene import engine, layout, linked_list, slides
 from .trace import schema
 
 THEMES = Path(__file__).parent.parent / "themes"
@@ -54,10 +54,11 @@ def load_runs(folder):
 def scenes(told, runs, theme):
     """One scene for every `show` in the story."""
     shows = [(beat, show) for beat in told["beats"] for show in beat["show"]]
+    number = {id(beat): i for i, beat in enumerate(told["beats"], 1)}
     added = added_lines(runs)
     start, places = {}, {}
     for name, run in runs.items():
-        shown = [run["steps"][show["step"] - 1] for _, show in shows if show["run"] == name]
+        shown = [run["steps"][show["step"] - 1] for _, show in shows if show.get("run") == name]
         if any(step["arrays"] for step in shown):
             raise BugsplainError("This trace has an array, and arrays can't be drawn yet.")
         if shown:
@@ -66,6 +67,14 @@ def scenes(told, runs, theme):
     out, top, last_run, heading = [], None, None, told["title"]
     for beat, show in shows:
         heading = beat.get("section") or heading
+        if "step" not in show:
+            top = layout.title(heading, theme) if show["kind"] != "title" else {}
+            try:
+                out.append({**top, **slides.slide(show, theme), **layout.caption(beat["say"], theme)})
+            except BugsplainError as error:
+                raise BugsplainError(f"In beat {number[id(beat)]}: {error}") from None
+            last_run = None
+            continue
         name, run = show["run"], runs[show["run"]]
         step = run["steps"][show["step"] - 1]
         function = next((f["lines"] for f in run["functions"] if f["lines"][0] <= step["line"] <= f["lines"][1]),
@@ -93,7 +102,9 @@ class Video:
     """A story with its scenes, ready to draw."""
 
     def __init__(self, folder, theme_name):
-        self.folder, self.theme, runs = folder, load_theme(theme_name), load_runs(folder)
+        self.folder, self.theme, runs = folder, load_theme(theme_name), {}
+        if (folder / "trace.jsonl").is_file():
+            runs = load_runs(folder)
         self.told = story.load(folder / "story.yaml", {name: run["steps"] for name, run in runs.items()})
         self.scenes = scenes(self.told, runs, self.theme)
         self.key = digest(self.scenes, self.theme)
@@ -117,13 +128,15 @@ def stills_are_new(video):
 def stills(video):
     """Writes one picture per state and contact sheets. Returns the sheets and anything that overlaps."""
     told, theme = video.told, video.theme
-    names = [f"beat {b}, {show['run']} step {show['step']}" for b, beat in enumerate(told["beats"], 1) for show in beat["show"]]
+    shows = [(b, show) for b, beat in enumerate(told["beats"], 1) for show in beat["show"]]
+    whole = [(b, show, scene) for (b, show), scene in zip(shows, video.scenes) if show.get("whole", True)]
+    names = [f"beat {b}, " + (f"{show['run']} step {show['step']}" if "step" in show else show["kind"]) for b, show, _ in whole]
     out = video.folder / "stills"
     out.mkdir(exist_ok=True)
     for old in out.glob("*.png"):
         old.unlink()
     pictures, problems = [], []
-    for i, scene in enumerate(video.scenes, 1):
+    for i, (_, _, scene) in enumerate(whole, 1):
         problems += [f"still {i}: {a} overlaps {b}" for a, b in layout.overlaps(scene)]
         pictures.append(engine.picture(scene, theme))
         pictures[-1].save(str(out / f"{i:02}.png"))

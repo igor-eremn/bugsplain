@@ -78,6 +78,11 @@ def test_arrays_are_refused_until_they_can_be_drawn(traced, capsys):
 def test_stills_without_a_trace(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     assert main(["stills", "nothing"]) == 2
+    assert "Write the story first" in capsys.readouterr().err
+    folder = tmp_path / ".bugsplain" / "nothing"
+    folder.mkdir(parents=True)
+    (folder / "story.yaml").write_text("title: A bug\nbeats: [{ say: Look, show: [{ at: 0, step: 1 }] }]")
+    assert main(["stills", "nothing"]) == 2
     assert "bugsplain trace" in capsys.readouterr().err
 
 
