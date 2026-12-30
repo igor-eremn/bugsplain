@@ -44,6 +44,18 @@ def test_nodes_keep_their_place_when_links_change():
         assert (a[f"node n{i}"]["x"], a[f"node n{i}"]["y"]) == (b[f"node n{i}"]["x"], b[f"node n{i}"]["y"])
 
 
+def test_separate_lists_get_a_row_each_in_list_order():
+    two = chain({1: 3, 3: 5, 5: None, 2: 4, 4: None}, {"a": "n1", "b": "n2"})  # ids in the order the tracer met them
+    later = chain({1: 3, 3: 5, 5: None, 2: 4, 4: None, 6: 1}, {"a": "n1", "b": "n2", "dummy": "n6"})
+    places = linked_list.place(two, [two, later])
+    rows = {}
+    for node in sorted(places, key=lambda n: (places[n]["y"], places[n]["x"])):
+        rows.setdefault(places[node]["y"], []).append(node)
+    assert list(rows.values()) == [["n1", "n3", "n5"], ["n2", "n4"], ["n6"]]
+    assert places["n1"]["x"] == places["n2"]["x"] == places["n6"]["x"]
+    assert layout.overlaps(linked_list.diagram(later, places, two, THEME)) == []
+
+
 def test_an_arrow_bends_around_nodes_in_its_way():
     scene = draw(CYCLE)
     for i in range(2, 5):
@@ -112,6 +124,12 @@ def test_code_panel_shows_only_the_function_and_wraps_long_lines():
     for e in scene.values():
         if e["k"] == "text":
             assert e["size"] >= 23 and layout.box(e)[2] <= layout.PANEL[0] + layout.PANEL[2]
+
+
+def test_a_line_that_just_fits_is_not_wrapped():
+    line = "Edit* record(Edit* history, string text, int limit) {"
+    scene, _ = layout.code_panel([line], 1, (1, 1), THEME)
+    assert [e["t"] for e in scene.values() if e["k"] == "text"] == [line]
 
 
 def test_long_function_shows_the_part_around_the_current_line():

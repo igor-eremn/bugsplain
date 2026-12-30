@@ -14,16 +14,26 @@ def number(node):
 
 
 def place(start, shown):
-    """A fixed place for every node: the list as it was at `start` in one row, later nodes in a row below."""
-    first = sorted(start["heap"], key=number)
-    later = sorted({node for step in shown for node in step["heap"]} - set(first), key=number)
-    rows = [row for row in (first, later) if row]
+    """A fixed place for every node: each list as it was at `start` in a row, and later nodes in a row below."""
+    rows, seen = [], set()
+    heads = [value["ref"] for value in start["vars"].values() if isinstance(value, dict)]
+    for node in [*heads, *sorted(start["heap"], key=number)]:
+        row = []
+        while node in start["heap"] and node not in seen:
+            seen.add(node)
+            row.append(node)
+            node = start["heap"][node]["next"]
+        rows.append(row)
+    rows.append(sorted({node for step in shown for node in step["heap"]} - seen, key=number))
+    rows = [row for row in rows if row]
+    rows[2:] = [sum(rows[2:], [])] if len(rows) > 2 else []  # three rows fit
     longest = max(map(len, rows), default=0)
     if longest > MAX_NODES:
         raise BugsplainError(f"{longest} nodes in a row are too many to draw, {MAX_NODES} fit. Use a smaller failing input.")
     gap = min(180, 720 / max(1, longest - 1))
-    left = sum(DIAGRAM) / 2 - gap * (len(rows[0]) - 1 if rows else 0) / 2
-    return {node: {"x": left + i * gap, "y": (390, 730)[r] if len(rows) > 1 else 470, "r": min(44, gap * 0.31),
+    left = sum(DIAGRAM) / 2 - gap * (longest - 1) / 2
+    heights = {1: (470,), 2: (390, 730), 3: (290, 535, 780)}.get(len(rows), ())
+    return {node: {"x": left + i * gap, "y": heights[r], "r": min(44, gap * 0.31),
                    "row": r, "slot": i, "first": i == 0, "last": i == len(row) - 1}
             for r, row in enumerate(rows) for i, node in enumerate(row)}
 

@@ -1,0 +1,29 @@
+title: Undo history
+profile: self
+beats:
+  - say: "Here is an undo history with three edits. The newest one, bold, is on top."
+    show:
+      - { at: 0.0, step: 1, highlight: [history] }
+  - say: "Now a paste comes in. It gets a node of its own, and that part is right."
+    show:
+      - { at: 0.0, step: 1 }
+      - { at: 0.35, step: 2, highlight: [added] }
+  - say: "But look where paste points. It skips bold, and goes straight to type."
+    section: What goes wrong
+    show:
+      - { at: 0.0, step: 3, highlight: [added] }
+      - { at: 0.35, step: 4, highlight: [added], mark_wrong: [n1] }
+  - say: "The new history starts at paste, so nothing leads to bold any more. One undo is gone."
+    show:
+      - { at: 0.0, step: 14, highlight: [added], mark_wrong: [n1] }
+  - say: "The limit isn't to blame. It allows four edits, and only three were kept."
+    show:
+      - { at: 0.0, step: 14, highlight: [limit, kept], mark_wrong: [n1] }
+  - say: "The fix is one line. Point at history itself, not at the edit after it."
+    section: The fix
+    show:
+      - { at: 0.0, step: 2, run: fixed, highlight: [added] }
+      - { at: 0.45, step: 3, run: fixed, highlight: [added] }
+  - say: "Paste, bold, type, open. All four edits are there."
+    show:
+      - { at: 0.0, step: 16, run: fixed, highlight: [kept] }

@@ -91,7 +91,6 @@ def test_deleted_and_new_nodes(tmp_path):
 }"""
     _, steps, _ = trace_code(code, "[1,2]", "[2]", tmp_path)
     assert steps[2]["vars"]["head"] == {"ref": "invalid"} and "n1" not in steps[2]["heap"]
-    # The allocator may reuse the address. It is still a different node.
     assert steps[-1]["vars"]["fresh"] == {"ref": "n3"}
 
 

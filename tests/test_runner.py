@@ -53,6 +53,11 @@ def test_uninitialized_pointer_crashes_every_time(tmp_path):
     assert result["signal"].startswith("SIG")
 
 
+def test_use_after_free_crashes_every_time(tmp_path):
+    result = run_fixture("use_after_free", "[1,2,3]", "3", tmp_path, function="countAndClear")
+    assert result["outcome"] == "crash"
+
+
 def test_leetcode_class_with_own_includes_and_node(tmp_path):
     code = """#include <bits/stdc++.h>
 #include <vector>

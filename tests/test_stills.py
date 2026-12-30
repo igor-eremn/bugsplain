@@ -38,18 +38,23 @@ def test_stills_for_the_bug_and_its_fix(tmp_path, monkeypatch, capsys):
     assert "slow = slow->next;" in green and "prev = curr;" not in green
 
 
-@pytest.mark.parametrize("name", ["broken", "fixed"])
-def test_no_text_overlaps_at_any_step(name, tmp_path):
+@pytest.mark.parametrize("file, test, expect, name", [
+    ("reorder_list", TEST[1], TEST[3], "broken"),
+    ("reorder_list", TEST[1], TEST[3], "fixed"),
+    ("undo_history", '["bold","type","open"], "paste", 4', '["paste","bold","type","open"]', "broken"),
+    ("merge_sorted", "[1,3,5,7], [2,4]", "[1,2,3,4,5,7]", "broken"),
+])
+def test_no_text_overlaps_at_any_step(file, test, expect, name, tmp_path):
     folder = tmp_path / "out"
-    trace(FIXTURES / "reorder_list.cpp", TEST[1], TEST[3], folder)
+    trace(FIXTURES / f"{file}.cpp", test, expect, folder)
     if name == "fixed":
-        trace(FIXTURES / "reorder_list_fixed.cpp", TEST[1], TEST[3], folder / "fixed", fix=True)
+        trace(FIXTURES / f"{file}_fixed.cpp", test, expect, folder / "fixed", fix=True)
     runs = load_runs(folder)
     steps = runs[name]["steps"]
     every = {"title": "All", "beats": [{"say": "Every step.", "show": [
         {"at": 0, "step": s["step"], "run": name, "highlight": [], "mark_wrong": []} for s in steps]}]}
     drawn = scenes(every, runs, load_theme("midnight"))
-    assert len(drawn) == len(steps) > 40
+    assert len(drawn) == len(steps) > 10
     for step, scene in zip(steps, drawn):
         assert layout.overlaps(scene) == [], f"step {step['step']}"
 

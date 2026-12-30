@@ -64,7 +64,7 @@ def code_panel(lines, current, function, theme, top=None, added=()):
     Returns the elements and the first line shown."""
     first, last = function
     code = textwrap.dedent("\n".join(line.expandtabs(4) for line in lines[first - 1:last])).split("\n")
-    limit = int((PANEL[2] - 40) / fonts.width("m", "mono", CODE_SIZE))
+    limit = int((PANEL[2] - 30) / fonts.width("m", "mono", CODE_SIZE))
     rows = {first + i: wrap(line.rstrip(), limit) for i, line in enumerate(code)}
 
     def bottom(top):

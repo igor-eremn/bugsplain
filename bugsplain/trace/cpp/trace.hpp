@@ -57,15 +57,18 @@ inline void remember(const void* p, size_t size) {
     state().blocks[reinterpret_cast<uintptr_t>(p)] = size;
 }
 
-inline void forget(const void* p) {
+// Returns the size of the block, or 0 if it wasn't the user's.
+inline size_t forget(const void* p) {
     Busy b;
     State& s = state();
     auto block = s.blocks.find(reinterpret_cast<uintptr_t>(p));
-    if (block == s.blocks.end()) return;
+    if (block == s.blocks.end()) return 0;
     auto first = s.ids.lower_bound(block->first), last = s.ids.lower_bound(block->first + block->second);
     for (auto it = first; it != last; ++it) s.nodes.erase(it->second);
     s.ids.erase(first, last);
+    size_t size = block->second;
     s.blocks.erase(block);
+    return size;
 }
 
 struct Local {
@@ -294,7 +297,7 @@ void save_result(const char* path, const T& v) {
 } // namespace bugsplain
 
 // Every allocation is remembered, so a pointer is followed only when it points at live memory.
-// New memory is filled with 0xAA so that reading it uninitialized goes wrong the same way on every run.
+// New and freed memory is filled with 0xAA, so that reading it too early or too late goes wrong on every run.
 void* operator new(size_t size) {
     void* p = std::malloc(size ? size : 1);
     if (!p) throw std::bad_alloc();
@@ -303,7 +306,12 @@ void* operator new(size_t size) {
     return p;
 }
 void operator delete(void* p) noexcept {
-    if (p && !bugsplain::busy) bugsplain::forget(p);
+    if (size_t size = p && !bugsplain::busy ? bugsplain::forget(p) : 0) {
+        std::memset(p, 0xAA, size);
+        // Not given back until there is a lot of it: the system may wipe or reuse it, and hide a use after free.
+        static size_t kept = 0;
+        if ((kept += size) < (64 << 20)) return;
+    }
     std::free(p);
 }
 void operator delete(void* p, size_t) noexcept { operator delete(p); }
