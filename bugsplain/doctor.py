@@ -1,11 +1,10 @@
 """Checks that this computer has what bugsplain needs, and says how to fix what is missing."""
 import subprocess
 import sys
-from pathlib import Path
+
+from .voice import CACHE, MODEL, VOICES
 
 MAC = sys.platform == "darwin"
-CACHE = Path.home() / ".cache" / "bugsplain"
-MODEL_FILES = ("kokoro-v1.0.onnx", "voices-v1.0.bin")
 
 
 def runs(command, option):
@@ -31,8 +30,8 @@ def checks():
            "xcode-select --install" if MAC else "sudo apt install clang")
     yield ("ffmpeg", "video", runs("ffmpeg", "-version") and runs("ffprobe", "-version"),
            "brew install ffmpeg" if MAC else "sudo apt install ffmpeg")
-    yield ("voice model", "narration", all((CACHE / f).is_file() for f in MODEL_FILES),
-           "nothing to do yet, setup.sh will download it when narration is added")
+    yield ("voice model", "narration", all((CACHE / f).is_file() for f in (MODEL, VOICES)),
+           "run setup.sh, it downloads about 350 MB")
 
 
 def report():

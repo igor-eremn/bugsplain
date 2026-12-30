@@ -51,6 +51,13 @@ def test_rejects_a_story_the_trace_does_not_support(old, new, message, tmp_path)
         load(GOOD.replace(old, new, 1), tmp_path)
 
 
+def test_a_beat_can_start_a_section(tmp_path):
+    text = GOOD.replace('  - say: "It starts well."', '  - say: "It starts well."\n    section: The fix')
+    assert load(text, tmp_path)["beats"][0]["section"] == "The fix"
+    with pytest.raises(BugsplainError, match="beat 1.*section"):
+        load(text.replace("section: The fix", "section: 5"), tmp_path)
+
+
 def test_missing_story_is_explained(tmp_path):
     with pytest.raises(BugsplainError, match="story.yaml"):
         story.load(tmp_path / "story.yaml", RUNS)

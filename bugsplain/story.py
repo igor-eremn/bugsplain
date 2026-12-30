@@ -26,9 +26,11 @@ def load(path, runs):
 def load_beat(beat, where, runs):
     if not isinstance(beat, dict):
         raise BugsplainError(f"{where} there is no `say` and `show`.")
-    check_known(beat, ("say", "show"), where)
+    check_known(beat, ("say", "show", "section"), where)
     if not isinstance(beat.get("say"), str) or not beat["say"].strip():
         raise BugsplainError(f"{where} `say` is empty.")
+    if not isinstance(beat.get("section", ""), str):
+        raise BugsplainError(f"{where} `section` has to be a title.")
     if not isinstance(beat.get("show"), list) or not beat["show"]:
         raise BugsplainError(f"{where} `show` is empty.")
     shows = [load_show(show, where, runs) for show in beat["show"]]
