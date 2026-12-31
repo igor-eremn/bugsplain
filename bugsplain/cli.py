@@ -5,7 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import doctor, estimate, runner
+from . import doctor, estimate, facts, runner
 from .errors import BugsplainError
 from .trace import schema
 from .trace.cpp.instrument import trace
@@ -25,6 +25,8 @@ def main(argv=None):
         command.add_argument("--name", help="folder name inside .bugsplain, by default the file name")
         if name == "trace":
             command.add_argument("--fixes", metavar="NAME", help="trace FILE as the fix for NAME, with the same test")
+    command = commands.add_parser("progress", help="the commits, roadmap and notes, counted, for a progress video")
+    command.add_argument("--since", default="24 hours ago", help='for example "yesterday 18:00"')
     command = commands.add_parser("voices", help="hear several voices say the same sentence")
     command.add_argument("names", nargs="*", help="for example am_michael bf_emma")
     command = commands.add_parser("steps", help="show the recorded steps, with only what changed")
@@ -56,6 +58,9 @@ def main(argv=None):
         parser.error("--test and --expect are both needed")
     if options.command == "doctor":
         return doctor.report()
+    if options.command == "progress":
+        print(facts.progress(options.since))
+        return 0
     try:
         if options.command == "voices":
             from . import voice

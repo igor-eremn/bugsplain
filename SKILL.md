@@ -14,13 +14,14 @@ Once per computer: `bash SKILL/setup.sh`, and `BUGSPLAIN doctor` if something is
 
 ## 1. Collect the facts
 
-- **Progress**: read the roadmap or task list, `.bugsplain/progress.md` if there is one, and
-  `git log --stat --since="24 hours ago"` or the time the user names. Look into a commit only if its message isn't enough.
-  Run the tests if that is quick, otherwise say when they last ran. Compare with the roadmap: what is done, what isn't.
+- **Progress**: `BUGSPLAIN progress`, with `--since "yesterday 18:00"` if the user names a time. It prints every commit, the
+  roadmap and the agent's notes, with the counts. Look into a commit with `git show --stat` only if its message isn't
+  enough. Run the project's tests if that is quick. If you didn't, say so in the video.
 - **A bug in C++ code with a failing test**: follow `SKILL/docs/bugs.md`.
 - **Anything else**: use what the user gives you, and the files or pages they name. Ask if the goal isn't clear.
 
-Every number, result and claim needs a source you have read. Leave out what you can't back up. Never make problems sound
+Every number, result and claim needs a source you have read. Use a number only if a command printed it: never count a list
+yourself, least of all one you cut with `head` or `-8`. Leave out what you can't back up. Never make problems sound
 smaller than they are. Don't put passwords, keys or customer data in a video.
 
 ## 2. Write `.bugsplain/<name>/story.yaml`
