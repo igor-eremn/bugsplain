@@ -70,7 +70,7 @@ To change a video, edit `story.yaml` and do this again. Only the changed beats a
 ## Options
 
 - `--short`: at most 4 beats, only what matters most.
-- `--no-voice`: captions only. `--voice am_michael`, `--speed 1.0`: `BUGSPLAIN voices` lets the user hear some.
+- `--no-voice`: captions only. `--voice am_michael` (the default is `af_bella`), `--speed 1.0`. `BUGSPLAIN voices` lets the user hear some.
 - `--review-stills`: open every sheet yourself, and fix what is confusing before the user sees it.
 - `--to FOLDER`: where to save the video. It is remembered for this project.
 - `--profile NAME`: a style. `--yes`: don't wait for approval of the stills.

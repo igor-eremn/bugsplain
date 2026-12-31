@@ -37,7 +37,7 @@ def test_a_company_profile_changes_only_what_it_sets(home):
     write(home, "acme", 'background: "#101820"\ncurrent: "#FFCC00"\nvoice: am_michael\nspeed: 1.1')
     acme, plain = profiles.load("acme"), profiles.load("midnight")
     assert (acme["background"], acme["current"], acme["voice"], acme["speed"]) == ("#101820", "#FFCC00", "am_michael", 1.1)
-    assert acme["text"] == plain["text"] and plain["voice"] == "af_heart"
+    assert acme["text"] == plain["text"] and plain["voice"] == "af_bella"
 
 
 def test_the_project_comes_before_the_home_folder(home, tmp_path):

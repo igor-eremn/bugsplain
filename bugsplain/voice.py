@@ -16,7 +16,7 @@ MODEL, VOICES = "kokoro-v1.0.onnx", "voices-v1.0.bin"
 RATE, FPS = 24000, 30
 FRAME = RATE // FPS  # samples in one video frame
 START, PAUSE, SECTION_PAUSE, HOLD = 0.6, 0.35, 0.55, 1.6
-SAMPLES = ("af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george")  # American and British
+SAMPLES = ("af_bella", "am_michael", "af_heart", "am_fenrir", "bf_emma", "bm_george")  # American and British
 READING = 2.8  # words per second, about as fast as the voice
 
 

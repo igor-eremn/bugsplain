@@ -13,7 +13,7 @@ BUILT_IN = Path(__file__).parent.parent / "profiles"
 HOME = Path.home() / ".config" / "bugsplain" / "profiles"
 SURFACES = ("background", "panel")
 INKS = ("text", "code", "group_a", "group_b", "good", "bad", "current")
-OTHER = {"font": None, "logo": None, "voice": "af_heart", "speed": 0.97}
+OTHER = {"font": None, "logo": None, "voice": "af_bella", "speed": 0.97}
 CONTRAST = 3  # the least that WCAG asks for large text
 LOGO = (300, 48)  # the most it may take
 

@@ -79,7 +79,7 @@ def test_samples_of_several_voices(tmp_path, monkeypatch, capsys):
     used = []
     monkeypatch.setattr(voice, "speaker", lambda name, speed: used.append(name) or Speaker())
     assert main(["voices"]) == 0
-    assert len(used) >= 5 and "af_heart" in used and "am_michael" in used
+    assert len(used) >= 5 and used[:2] == ["af_bella", "am_michael"]
     out = capsys.readouterr().out
     assert all(name in out for name in used) and "voices.wav" in out
     main(["voices", "bm_lewis", "af_sky"])
