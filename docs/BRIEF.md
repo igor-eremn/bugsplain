@@ -1,3 +1,7 @@
+> **Changed on 2026-12-30.** bugsplain makes videos about anything, above all the progress of long agent work. A bug is one
+> kind of video. This replaces "Not in v1: videos about general topics", milestone 4 (arrays and Python) is dropped, and
+> profiles now hold a company's colors, font, logo and voice. `SKILL.md` describes how it works today.
+
 # bugsplain: build brief
 
 You are Claude Code, working in a new, empty repo called `bugsplain`. Build what this file describes, one milestone at a time. Save this file as `docs/BRIEF.md`. The public `README.md` comes last, in milestone 6.

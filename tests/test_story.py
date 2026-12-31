@@ -11,7 +11,6 @@ def step(number, line=1, **vars):
 RUNS = {"broken": [step(1, head={"ref": "n1"}), step(2, head={"ref": "n1"}, curr=None)]}
 GOOD = """
 title: Reorder a list
-profile: self
 beats:
   - say: "It starts well."
     show:

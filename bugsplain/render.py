@@ -10,29 +10,14 @@ from multiprocessing import get_context
 from pathlib import Path
 
 import skia
-import yaml
 
-from . import fonts, story, voice
-from .errors import BugsplainError, check_known
+from . import fonts, profiles, story, voice
+from .errors import BugsplainError
 from .scene import engine, layout, linked_list, slides
 from .trace import schema
 
-THEMES = Path(__file__).parent.parent / "themes"
-THEME_KEYS = ("background", "panel", "text", "code", "group_a", "group_b", "good", "bad", "current")
 PER_SHEET = 6
 TRANSITION = 0.65  # seconds, or less if the next state comes sooner
-
-
-def load_theme(name):
-    path = THEMES / f"{name}.yaml"
-    if not path.is_file():
-        raise BugsplainError(f"There is no theme `{name}`. Known: {', '.join(sorted(p.stem for p in THEMES.glob('*.yaml')))}")
-    theme = yaml.safe_load(path.read_text())
-    check_known(theme, THEME_KEYS, f"In the theme {name},")
-    missing = [key for key in THEME_KEYS if key not in theme]
-    if missing:
-        raise BugsplainError(f"The theme {name} has no {', '.join(missing)}.")
-    return theme
 
 
 def load_runs(folder):
@@ -87,6 +72,8 @@ def scenes(told, runs, theme):
             diagram = {key if key.startswith("node") else f"{name} {key}": e for key, e in diagram.items()}
         out.append({**layout.title(heading, theme), **code, **diagram,
                     **layout.caption(beat["say"], theme)})
+    if theme["logo"]:
+        out = [{**scene, "logo": layout.logo(theme)} for scene in out]
     return out
 
 
@@ -101,11 +88,13 @@ def added_lines(runs):
 class Video:
     """A story with its scenes, ready to draw."""
 
-    def __init__(self, folder, theme_name):
-        self.folder, self.theme, runs = folder, load_theme(theme_name), {}
+    def __init__(self, folder, profile):
+        self.folder, runs = folder, {}
         if (folder / "trace.jsonl").is_file():
             runs = load_runs(folder)
         self.told = story.load(folder / "story.yaml", {name: run["steps"] for name, run in runs.items()})
+        self.theme = profiles.load(profile or self.told.get("profile") or "midnight")
+        fonts.use(self.theme["font"])
         self.scenes = scenes(self.told, runs, self.theme)
         self.key = digest(self.scenes, self.theme)
 
@@ -215,6 +204,7 @@ def split(video, timing):
 
 def draw_part(part, path, theme):
     """Draws one part and encodes it. Runs in a process of its own."""
+    fonts.use(theme["font"])
     partial = path.replace(".mp4", ".tmp.mp4")
     encoder = subprocess.Popen(
         ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{layout.W}x{layout.H}",

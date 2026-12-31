@@ -32,6 +32,13 @@ def title(words, theme):
     return {"title": text(60, 84, words, 46, theme["text"], weight=600)}
 
 
+def logo(theme):
+    """In the top right corner."""
+    mark = theme["logo"]
+    return dict(k="image", x=W - 60 - mark["w"], y=74 - mark["h"] / 2, w=mark["w"], h=mark["h"], path=mark["path"],
+                key=mark["key"], c=theme["text"])
+
+
 def caption(words, theme):
     lines = textwrap.wrap(words, 10_000)
     if fonts.width(lines[0], "sans", 36, 500) > 1560:

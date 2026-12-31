@@ -39,8 +39,8 @@ def slide(show, theme):
     out = KINDS[show["kind"]](show, theme)
     if show.get("source"):
         source = fit(show["source"], WIDE, 24, 1)[0]
-        out["slide source"] = text(W - 60, 80, source, 24, theme["code"])
-        out["slide source"]["x"] -= fonts.width(source, "sans", 24)
+        right = W - 60 - (theme["logo"]["w"] + 30 if theme["logo"] else 0)
+        out["slide source"] = text(right - fonts.width(source, "sans", 24), 80, source, 24, theme["code"])
     return out
 
 

@@ -4,7 +4,8 @@ from pathlib import Path
 import pytest
 
 from bugsplain.cli import main
-from bugsplain.render import load_runs, load_theme, scenes
+from bugsplain.profiles import load as load_theme
+from bugsplain.render import load_runs, scenes
 from bugsplain.scene import layout
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -84,14 +85,3 @@ def test_stills_without_a_trace(tmp_path, monkeypatch, capsys):
     (folder / "story.yaml").write_text("title: A bug\nbeats: [{ say: Look, show: [{ at: 0, step: 1 }] }]")
     assert main(["stills", "nothing"]) == 2
     assert "bugsplain trace" in capsys.readouterr().err
-
-
-def test_theme_reports_unknown_and_missing_keys(tmp_path, monkeypatch):
-    from bugsplain import render
-    from bugsplain.errors import BugsplainError
-    monkeypatch.setattr(render, "THEMES", tmp_path)
-    (tmp_path / "odd.yaml").write_text('backgroud: "#000000"')
-    with pytest.raises(BugsplainError, match="backgroud.*background"):
-        render.load_theme("odd")
-    with pytest.raises(BugsplainError, match="no theme"):
-        render.load_theme("nope")

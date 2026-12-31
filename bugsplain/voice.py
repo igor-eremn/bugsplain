@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import wave
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +16,7 @@ MODEL, VOICES = "kokoro-v1.0.onnx", "voices-v1.0.bin"
 RATE, FPS = 24000, 30
 FRAME = RATE // FPS  # samples in one video frame
 START, PAUSE, SECTION_PAUSE, HOLD = 0.6, 0.35, 0.55, 1.6
+SAMPLES = ("af_heart", "af_bella", "am_michael", "am_fenrir", "bf_emma", "bm_george")  # American and British
 READING = 2.8  # words per second, about as fast as the voice
 
 
@@ -50,13 +52,32 @@ def make(beats, folder, voice, speed, speak=None):
     return timing
 
 
+def samples(names, path):
+    """The same sentence in several voices, in one file. Returns when each one starts."""
+    sound, starts, at = [], [], 0
+    for name in names or SAMPLES:
+        text = f"This is {name[3:].capitalize()}. Here is what happened last night, and what needs your decision."
+        clip = np.concatenate([trim(speaker(name, 0.97)(text), name), np.zeros(round(0.8 * RATE), "<i2")])
+        starts.append((at / RATE, name))
+        sound.append(clip)
+        at += len(clip)
+    path.parent.mkdir(exist_ok=True)
+    save(path, np.concatenate(sound))
+    return starts
+
+
+@lru_cache(1)  # loading takes a second
+def kokoro(folder):
+    from kokoro_onnx import Kokoro
+
+    return Kokoro(str(folder / MODEL), str(folder / VOICES))
+
+
 def speaker(voice, speed):
     """A function that turns text into samples. Loading the model takes a moment, so it's only done when needed."""
     if not all((CACHE / name).is_file() for name in (MODEL, VOICES)):
         raise BugsplainError("The voice model isn't downloaded. Run setup.sh.")
-    from kokoro_onnx import Kokoro
-
-    model = Kokoro(str(CACHE / MODEL), str(CACHE / VOICES))
+    model = kokoro(CACHE)
     check_known([voice], model.get_voices(), "The voice")
 
     def speak(text):

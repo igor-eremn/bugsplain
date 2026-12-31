@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from bugsplain import voice
+from bugsplain.cli import main
 from bugsplain.errors import BugsplainError
 
 
@@ -71,6 +72,20 @@ def test_missing_model_points_at_setup(tmp_path, monkeypatch):
     monkeypatch.setattr(voice, "CACHE", tmp_path)
     with pytest.raises(BugsplainError, match="setup.sh"):
         voice.make(BEATS, tmp_path, "af_heart", 1)
+
+
+def test_samples_of_several_voices(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    used = []
+    monkeypatch.setattr(voice, "speaker", lambda name, speed: used.append(name) or Speaker())
+    assert main(["voices"]) == 0
+    assert len(used) >= 5 and "af_heart" in used and "am_michael" in used
+    out = capsys.readouterr().out
+    assert all(name in out for name in used) and "voices.wav" in out
+    main(["voices", "bm_lewis", "af_sky"])
+    assert used[-2:] == ["bm_lewis", "af_sky"]
+    with wave.open(str(tmp_path / ".bugsplain" / "voices.wav")) as sound:
+        assert 3 < sound.getnframes() / voice.RATE < 12
 
 
 @pytest.mark.skipif(not (voice.CACHE / "kokoro-v1.0.onnx").exists(), reason="the voice model isn't downloaded")

@@ -61,9 +61,16 @@ def test_a_chat_that_is_too_full(traced, capsys):
     assert "new chat" in capsys.readouterr().out
 
 
-def test_no_trace_and_wrong_numbers(traced, capsys):
-    assert main(["estimate", "nothing"]) == 2
-    assert "bugsplain trace" in capsys.readouterr().err
+def test_a_topic_has_no_recorded_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert main(["estimate", "last-night"]) == 0
+    out = capsys.readouterr().out
+    assert "no recorded run" in out and "full video" in out
+    low, high = estimate.tokens(tmp_path / ".bugsplain" / "last-night")["added"]
+    assert 2000 < low < high < 40_000
+
+
+def test_wrong_numbers(traced, capsys):
     traced("undo_history")
     assert main(["estimate", "undo_history", "--window", "0"]) == 2
     assert main(["estimate", "undo_history", "--window", "1000", "--used", "2000"]) == 2

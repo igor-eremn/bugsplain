@@ -25,6 +25,8 @@ def main(argv=None):
         command.add_argument("--name", help="folder name inside .bugsplain, by default the file name")
         if name == "trace":
             command.add_argument("--fixes", metavar="NAME", help="trace FILE as the fix for NAME, with the same test")
+    command = commands.add_parser("voices", help="hear several voices say the same sentence")
+    command.add_argument("names", nargs="*", help="for example am_michael bf_emma")
     command = commands.add_parser("steps", help="show the recorded steps, with only what changed")
     command.add_argument("name", help="folder name inside .bugsplain")
     command.add_argument("range", nargs="?", help="for example 31-60")
@@ -40,13 +42,13 @@ def main(argv=None):
                        ("render", "make the video, once its stills have been drawn")):
         command = commands.add_parser(name, help=text)
         command.add_argument("name", help="folder name inside .bugsplain")
-        command.add_argument("--theme", default="midnight")
+        command.add_argument("--profile", help="colors, font, logo and voice, by default the one named in story.yaml")
         if name != "stills":
-            command.add_argument("--voice", default="af_heart")
-            command.add_argument("--speed", type=float, default=0.97)
+            command.add_argument("--voice")
+            command.add_argument("--speed", type=float)
         if name == "render":
             command.add_argument("--yes", action="store_true", help="don't stop to look at the stills first")
-            command.add_argument("--no-voice", action="store_const", const=None, dest="voice", help="captions only")
+            command.add_argument("--no-voice", action="store_true", help="captions only")
             command.add_argument("--to", metavar="FOLDER", help="save the video here, now and next time in this project")
     options = parser.parse_args(argv)
     fixes = getattr(options, "fixes", None)
@@ -55,6 +57,12 @@ def main(argv=None):
     if options.command == "doctor":
         return doctor.report()
     try:
+        if options.command == "voices":
+            from . import voice
+
+            path = Path(".bugsplain") / "voices.wav"
+            print(*(f"{at:5.1f} s  {name}" for at, name in voice.samples(options.names, path)), path.resolve(), sep="\n")
+            return 0
         name = fixes or options.name or options.file.stem
         if not re.fullmatch(r"\w[\w.-]*", name):
             raise BugsplainError(f"--name can only have letters, numbers, dots, dashes and underscores, not {name!r}.")
@@ -85,9 +93,11 @@ def main(argv=None):
 def present(options, out):
     from . import render, voice  # not at the top: doctor has to run when skia can't load
 
-    video = render.Video(out, options.theme)
+    video = render.Video(out, options.profile)
+    if options.command != "stills":
+        speaker, speed = options.voice or video.theme["voice"], options.speed or video.theme["speed"]
     if options.command == "voice":
-        timing = voice.make(video.told["beats"], out, options.voice, options.speed)
+        timing = voice.make(video.told["beats"], out, speaker, speed)
         print(f"{len(timing['beats'])} beats, {timing['end']:.1f} s in {out / 'audio' / 'voice.wav'}")
         return 0
     if options.command == "stills" or not options.yes and render.stills_are_new(video):
@@ -97,7 +107,7 @@ def present(options, out):
             print("Look at these stills first. Then run the same command again to make the video.")
         return 0
     folder = videos_folder(options.to, out.parent)
-    path, picture, sound = render.render(video, options.voice, options.speed)
+    path, picture, sound = render.render(video, None if options.no_voice else speaker, speed)
     if folder:
         path = shutil.copy(path, folder / f"bugsplain-{out.name}.mp4")
         shutil.copy(out / "out.srt", path.with_suffix(".srt"))

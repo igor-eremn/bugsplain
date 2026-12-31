@@ -3,7 +3,7 @@ import math
 import pytest
 
 from bugsplain.errors import BugsplainError
-from bugsplain.render import load_theme
+from bugsplain.profiles import load as load_theme
 from bugsplain.scene import layout, linked_list
 
 THEME = load_theme("midnight")

@@ -1,12 +1,12 @@
 import pytest
 
-from bugsplain import render, story, voice
+from bugsplain import profiles, render, story, voice
 from bugsplain.cli import main
 from bugsplain.errors import BugsplainError
 from bugsplain.scene import layout, slides
 from test_voice import Speaker
 
-THEME = render.load_theme("midnight")
+THEME = profiles.load("midnight")
 STORY = """
 title: Last night
 beats:

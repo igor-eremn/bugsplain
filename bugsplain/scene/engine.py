@@ -1,12 +1,13 @@
 """Moves one scene into the next, and draws the result with skia."""
 import math
+from functools import lru_cache
 
 import skia
 
 from .. import fonts
 from .layout import H, LABEL_H, W, arrow_shape, loop_shape
 
-ORDER = {"rect": 0, "text": 1, "arrow": 2, "loop": 2, "node": 3, "label": 4}
+ORDER = {"rect": 0, "image": 1, "text": 1, "arrow": 2, "loop": 2, "node": 3, "label": 4}
 
 
 def between(before, after, u):
@@ -90,6 +91,11 @@ def draw(canvas, elements, theme):
         draw_element(canvas, e, theme)
 
 
+@lru_cache
+def image(path, key):
+    return skia.Image.open(path)
+
+
 def draw_element(canvas, e, theme):
     kind, x, y = e["k"], e["x"], e["y"]
 
@@ -100,6 +106,9 @@ def draw_element(canvas, e, theme):
         canvas.drawRoundRect(skia.Rect.MakeXYWH(x, y, e["w"], e["h"]), e["r"], e["r"], ink(alpha=e["o"]))
     elif kind == "text":
         write(canvas, e["t"], x, y, fonts.font(e["font"], e["size"], e["weight"]), ink(), e["align"])
+    elif kind == "image":
+        canvas.drawImageRect(image(e["path"], e["key"]), skia.Rect.MakeXYWH(x, y, e["w"], e["h"]),
+                             skia.SamplingOptions(skia.FilterMode.kLinear, skia.MipmapMode.kLinear), ink())
     elif kind == "node":
         canvas.drawCircle(x, y, e["r"], ink(theme["background"]))
         canvas.drawCircle(x, y, e["r"], ink(alpha=0.2))

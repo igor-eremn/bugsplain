@@ -1,5 +1,4 @@
 title: Undo history
-profile: self
 beats:
   - say: "Here is an undo history with three edits. The newest one, bold, is on top."
     show:
