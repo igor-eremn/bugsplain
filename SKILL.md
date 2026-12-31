@@ -28,7 +28,7 @@ smaller than they are. Don't put passwords, keys or customer data in a video.
 
 ```yaml
 title: Last night
-profile: midnight          # optional: colors, font, logo and voice
+profile: midnight          # or paper, which is light, or a company style
 beats:
   - say: "Search is twice as fast, and all tests pass."
     section: What got done # optional, a new heading

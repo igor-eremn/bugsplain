@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "bugsplain"
 version = "0.1.0"
-description = "Turns broken code and a failing test into a short narrated video of where it breaks"
+description = "Short narrated videos of what your AI agent did, what broke and what needs your decision"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = ["kokoro-onnx", "numpy", "pyyaml", "skia-python"]
